@@ -1,0 +1,4049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game Asset Creator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+/* -- Blogger Theme Override -- */
+html, body {
+  background: #000 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  width: 100vw !important;
+  height: 100vh !important;
+}
+
+/* Blogger widget hider */
+.widget:not(.HTML):not(.Blog) { display:none !important; }
+
+/* Hide Blogger Share button and popup containers */
+.sharing-button,
+.sharing-popup,
+[id*="sharing-button"],
+[id*="sharing-popup"],
+.post-share-buttons,
+.sharing-popup-container {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  height: 0 !important;
+  width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* Strip all layout wrappers */
+#outer-wrapper, #main-wrapper, #main,
+.main-inner, #content-wrapper,
+.content-outer, .content-fauxcolumn-outer,
+.fauxcolumn-center-outer, #page-body,
+.all-container, .main_content_container,
+.page, .page_body, .centered,
+.centered-bottom, main#main,
+.main.section, #Blog1 {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  float: none !important;
+}
+
+.post-body, .post-body.entry-content,
+.post, .hentry, .post-outer,
+.blog-posts, .post-outer-container,
+.container.post-body.entry-content {
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+}
+
+.post-title, h3.post-title, .entry-title {
+  display: none !important;
+}
+
+/* -- RESET & ROOT ------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root, .gac-root, .gac-modal-overlay {
+  --bg0:      #080c10;
+  --bg1:      #0d1318;
+  --bg2:      #121a22;
+  --bg3:      #1a2430;
+  --panel:    #0f1820;
+  --border:   #1e2f3f;
+  --accent:   #00f5a0;
+  --accent2:  #00c8ff;
+  --accent3:  #ff6b35;
+  --warn:     #ffcc00;
+  --muted:    #3a5068;
+  --text:     #c8dce8;
+  --text-dim: #5a7a8f;
+  --font-mono: 'Courier New', Courier, monospace;
+  --font-ui:   Georgia, 'Times New Roman', serif;
+  --r: 4px;
+}
+
+.gac-root {
+  font-family: var(--font-mono);
+  background: var(--bg0);
+  color: var(--text);
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw !important;
+  height: 100vh !important;
+  overflow: hidden !important;
+  padding: 0;
+}
+
+/* -- SCANLINE OVERLAY --------------------------------------- */
+.gac-root::before {
+  content: '';
+  position: fixed; inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.08) 2px,
+    rgba(0,0,0,0.08) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* -- HEADER ------------------------------------------------- */
+.gac-header {
+  background: var(--bg1);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.gac-logo {
+  font-size: 18px;
+  font-weight: bold;
+  letter-spacing: 3px;
+  color: var(--accent);
+  text-shadow: 0 0 12px rgba(0,245,160,0.5);
+  text-transform: uppercase;
+}
+.gac-logo span { color: var(--accent2); }
+.gac-tagline {
+  font-size: 10px;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+  margin-left: auto;
+}
+
+/* -- STAGE RAIL --------------------------------------------- */
+.gac-stages {
+  display: flex;
+  gap: 0;
+  padding: 0 24px;
+  background: var(--bg1);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+.gac-stage-btn {
+  padding: 10px 20px;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+  position: relative;
+}
+.gac-stage-btn .s-num {
+  display: inline-block;
+  width: 18px; height: 18px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  text-align: center;
+  line-height: 16px;
+  font-size: 10px;
+  margin-right: 6px;
+}
+.gac-stage-btn:hover { color: var(--text); }
+.gac-stage-btn.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.gac-stage-btn.done { color: var(--accent2); }
+.gac-stage-btn.done .s-num {
+  background: var(--accent2);
+  border-color: var(--accent2);
+  color: var(--bg0);
+}
+.gac-stage-btn.active .s-num {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg0);
+}
+
+/* -- MAIN LAYOUT -------------------------------------------- */
+.gac-body {
+  display: flex;
+  gap: 0;
+  height: calc(100vh - 88px);
+}
+
+/* -- SIDEBAR ------------------------------------------------ */
+.gac-sidebar {
+  width: 280px;
+  min-width: 280px;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+.gac-sidebar::-webkit-scrollbar { width: 4px; }
+.gac-sidebar::-webkit-scrollbar-track { background: var(--bg0); }
+.gac-sidebar::-webkit-scrollbar-thumb { background: var(--border); }
+
+.gac-section {
+  padding: 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gac-section-title {
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.gac-section-title::before {
+  content: '';
+  width: 6px; height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.gac-label {
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  display: flex;
+  justify-content: space-between;
+}
+.gac-label span { color: var(--text); }
+
+.gac-slider {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 4px;
+  background: var(--bg3);
+  border-radius: 2px;
+  outline: none;
+}
+.gac-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  box-shadow: 0 0 6px var(--accent);
+  transition: transform 0.1s;
+}
+.gac-slider::-webkit-slider-thumb:hover { transform: scale(1.3); }
+
+.gac-btn {
+  padding: 9px 14px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: var(--r);
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.gac-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--bg3);
+}
+.gac-btn.primary {
+  background: var(--accent);
+  color: var(--bg0);
+  border-color: var(--accent);
+  font-weight: bold;
+}
+.gac-btn.primary:hover {
+  background: #00ffaa;
+  box-shadow: 0 0 16px rgba(0,245,160,0.4);
+  color: var(--bg0);
+}
+.gac-btn.blue {
+  background: var(--accent2);
+  color: var(--bg0);
+  border-color: var(--accent2);
+  font-weight: bold;
+}
+.gac-btn.blue:hover {
+  background: #33d4ff;
+  box-shadow: 0 0 16px rgba(0,200,255,0.4);
+  color: var(--bg0);
+}
+.gac-btn.danger {
+  border-color: #552020;
+  color: #ff6b6b;
+  background: transparent;
+}
+.gac-btn.danger:hover {
+  background: #2a1010;
+  border-color: #ff6b6b;
+}
+
+.gac-color-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gac-swatch {
+  width: 32px; height: 32px;
+  border-radius: var(--r);
+  border: 2px solid var(--border);
+  flex-shrink: 0;
+  background: #00ff00;
+  position: relative;
+  cursor: pointer;
+}
+.gac-color-text {
+  font-size: 11px;
+  line-height: 1.6;
+}
+.gac-color-text b { color: var(--accent2); font-weight: normal; }
+
+.gac-select {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 7px 10px;
+  border-radius: var(--r);
+  width: 100%;
+  outline: none;
+  cursor: pointer;
+}
+.gac-select:focus { border-color: var(--accent); }
+
+.gac-input {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 7px 10px;
+  border-radius: var(--r);
+  width: 100%;
+  outline: none;
+}
+.gac-input:focus { border-color: var(--accent); }
+
+.gac-stat {
+  font-size: 10px;
+  color: var(--text-dim);
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+  border-bottom: 1px dashed rgba(30,47,63,0.5);
+}
+.gac-stat b { color: var(--accent); }
+
+/* -- PANELS ------------------------------------------------- */
+.gac-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+.gac-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.gac-canvas-toolbar {
+  background: var(--bg1);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.gac-canvas-toolbar span b { color: var(--text); }
+.gac-canvas-toolbar .sep { color: var(--border); }
+
+/* -- VIEWPORT ZOOM & PAN CONTROLS ---------------------------- */
+.gac-btn-mini {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: var(--r);
+  cursor: pointer;
+  transition: all 0.15s;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.gac-btn-mini:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--bg3);
+}
+.gac-zoom-badge {
+  font-size: 10px;
+  color: var(--accent2);
+  background: var(--bg0);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 1px 6px;
+  min-width: 44px;
+  text-align: center;
+  display: inline-block;
+}
+.gac-canvas-wrap {
+  flex: 1;
+  overflow: hidden !important;
+  position: relative;
+  background:
+    radial-gradient(ellipse at center, rgba(13,19,24,0.8) 0%, var(--bg0) 100%),
+    repeating-linear-gradient(0deg, transparent, transparent 19px, var(--border) 19px, var(--border) 20px),
+    repeating-linear-gradient(90deg, transparent, transparent 19px, var(--border) 19px, var(--border) 20px);
+  background-size: 100% 100%, 20px 20px, 20px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 !important;
+  user-select: none;
+}
+.gac-canvas-wrap canvas {
+  box-shadow: 0 0 30px rgba(0,0,0,0.8), 0 0 0 1px var(--border);
+  image-rendering: pixelated;
+  transform-origin: center center;
+  cursor: grab;
+}
+.gac-canvas-wrap.is-panning canvas {
+  cursor: grabbing !important;
+}
+#eyedrop-wrap canvas {
+  cursor: crosshair;
+}
+#eyedrop-wrap.is-panning canvas {
+  cursor: grabbing !important;
+}
+
+
+/* -- DROP ZONE ---------------------------------------------- */
+.gac-dropzone {
+  border: 2px dashed var(--border);
+  border-radius: 8px;
+  padding: 48px 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: rgba(13,19,24,0.5);
+  margin: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.gac-dropzone:hover, .gac-dropzone.dragover {
+  border-color: var(--accent);
+  background: rgba(0,245,160,0.04);
+  box-shadow: 0 0 20px rgba(0,245,160,0.1);
+}
+.gac-dropzone-icon {
+  width: 48px; height: 48px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  color: var(--muted);
+  transition: all 0.2s;
+}
+.gac-dropzone:hover .gac-dropzone-icon {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 12px rgba(0,245,160,0.3);
+}
+.gac-dropzone-title {
+  font-size: 14px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.gac-dropzone-sub {
+  font-size: 11px;
+  color: var(--text-dim);
+  line-height: 1.6;
+}
+
+/* -- SPRITE GRID / RESULT AREA ------------------------------ */
+.gac-result-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  background: var(--bg0);
+}
+.gac-result-area::-webkit-scrollbar { width: 6px; }
+.gac-result-area::-webkit-scrollbar-thumb { background: var(--border); }
+
+.gac-sprite-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 14px;
+}
+.gac-sprite-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px;
+  gap: 8px;
+  transition: all 0.2s;
+  position: relative;
+}
+.gac-sprite-card:hover {
+  border-color: var(--accent2);
+  box-shadow: 0 0 12px rgba(0,200,255,0.15);
+}
+.gac-sprite-thumb {
+  width: 100px;
+  height: 100px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* checkerboard */
+  background: repeating-conic-gradient(#1a2430 0% 25%, #0d1318 0% 50%) 0 0 / 16px 16px;
+  border-radius: 2px;
+  overflow: hidden;
+  image-rendering: pixelated;
+}
+.gac-sprite-thumb img, .gac-sprite-thumb canvas {
+  max-width: 90px;
+  max-height: 90px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.gac-sprite-name {
+  font-size: 9px;
+  color: var(--text-dim);
+  text-align: center;
+  word-break: break-all;
+  letter-spacing: 0.5px;
+}
+.gac-sprite-meta {
+  font-size: 8px;
+  color: var(--muted);
+  letter-spacing: 0.5px;
+}
+.gac-sprite-card .del-btn {
+  position: absolute;
+  top: 4px; right: 4px;
+  width: 22px; height: 22px;
+  background: rgba(255,60,60,0.25);
+  border: 1px solid rgba(255,80,80,0.6);
+  color: #ff6b6b;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.85;
+  transition: all 0.15s ease;
+  z-index: 10;
+  padding: 0;
+}
+.gac-sprite-card:hover .del-btn {
+  opacity: 1;
+}
+.gac-sprite-card .del-btn:hover {
+  background: #ff4444;
+  border-color: #ff6666;
+  color: #ffffff;
+  transform: scale(1.15);
+  box-shadow: 0 0 8px rgba(255,68,68,0.6);
+}
+
+/* -- KEYBOARD BADGES & INTERACTION HINTS --------------------- */
+.gac-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 5px;
+  font-size: 9px;
+  font-family: var(--font-mono);
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-bottom: 2px solid var(--border);
+  border-radius: 3px;
+  color: var(--accent2);
+  line-height: 1.2;
+}
+
+.tu-hint-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 6px 16px;
+  background: rgba(13, 19, 24, 0.9);
+  border-bottom: 1px solid var(--border);
+  font-size: 10px;
+  color: var(--text-dim);
+  backdrop-filter: blur(4px);
+  flex-shrink: 0;
+  z-index: 5;
+}
+
+.tu-hint-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* -- EMPTY STATE PLACEHOLDERS ------------------------------- */
+.gac-empty-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: auto;
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--text-dim);
+  gap: 12px;
+  width: 100%;
+}
+.gac-empty-placeholder .ep-title {
+  font-size: 13px;
+  color: var(--text);
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+.gac-empty-placeholder .ep-sub {
+  font-size: 11px;
+  color: var(--muted);
+  max-width: 440px;
+  line-height: 1.5;
+}
+
+/* -- SHORTCUTS MODAL ---------------------------------------- */
+.gac-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 8, 12, 0.88);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 999999;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  padding: 16px;
+  font-family: var(--font-mono, 'Courier New', Courier, monospace);
+  color: var(--text, #c8dce8);
+}
+.gac-modal-overlay.open {
+  display: flex;
+}
+.gac-modal-card {
+  background: #0f1820 !important;
+  background: var(--panel, #0f1820) !important;
+  border: 1px solid var(--accent, #00f5a0);
+  border-radius: 8px;
+  width: 520px;
+  max-width: 95vw;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.95), 0 0 25px rgba(0, 245, 160, 0.15);
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: #c8dce8 !important;
+  color: var(--text, #c8dce8) !important;
+  font-family: var(--font-mono, 'Courier New', Courier, monospace);
+  animation: gacModalFadeIn 0.15s ease-out;
+}
+@keyframes gacModalFadeIn {
+  from { opacity: 0; transform: scale(0.97) translateY(-6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.gac-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border, #1e2f3f);
+  padding-bottom: 12px;
+}
+.gac-modal-title {
+  font-size: 13px;
+  font-weight: bold;
+  color: var(--accent, #00f5a0);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gac-modal-close {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--text-dim, #5a7a8f);
+  font-size: 18px;
+  cursor: pointer;
+  padding: 4px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+.gac-modal-close:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+.gac-shortcuts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 14px;
+  font-size: 11px;
+  max-height: 65vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+@media (max-width: 520px) {
+  .gac-shortcuts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.gac-shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(18, 26, 34, 0.85);
+  border: 1px solid var(--border, #1e2f3f);
+  border-radius: 4px;
+  padding: 7px 10px;
+  gap: 8px;
+}
+.gac-shortcut-row > span:first-child {
+  color: #e6f0fa !important;
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.2px;
+}
+.gac-shortcut-row > span:last-child {
+  color: var(--accent2, #00c8ff) !important;
+  font-size: 11px;
+  text-align: right;
+  white-space: nowrap;
+}
+.gac-modal-card .gac-kbd {
+  background: #1a2430;
+  border: 1px solid #2e445a;
+  border-bottom: 2px solid #2e445a;
+  color: #33d4ff;
+  font-weight: bold;
+}
+.gac-modal-card .gac-btn.primary {
+  background: #00f5a0;
+  color: #080c10;
+  border: 1px solid #00f5a0;
+  padding: 10px 16px;
+  cursor: pointer;
+  border-radius: 4px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.gac-modal-card .gac-btn.primary:hover {
+  background: #00ffaa;
+  box-shadow: 0 0 16px rgba(0, 245, 160, 0.4);
+}
+
+
+/* -- LOG CONSOLE -------------------------------------------- */
+.gac-log {
+  background: var(--bg0);
+  border-top: 1px solid var(--border);
+  padding: 8px 16px;
+  font-size: 10px;
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  max-height: 48px;
+  overflow: hidden;
+}
+.gac-log-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+  box-shadow: 0 0 6px var(--accent);
+}
+.gac-log-dot.warn { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
+.gac-log-dot.err  { background: var(--accent3); box-shadow: 0 0 6px var(--accent3); }
+
+/* -- TOGGLE SWITCH ------------------------------------------ */
+.gac-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.gac-toggle {
+  width: 32px; height: 18px;
+  background: var(--bg3);
+  border-radius: 9px;
+  position: relative;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  transition: all 0.2s;
+}
+.gac-toggle.on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.gac-toggle::after {
+  content: '';
+  position: absolute;
+  width: 12px; height: 12px;
+  background: #fff;
+  border-radius: 50%;
+  top: 2px; left: 2px;
+  transition: all 0.2s;
+}
+.gac-toggle.on::after {
+  left: 16px;
+  background: var(--bg0);
+}
+
+/* -- EYEDROPPER CROSSHAIR ----------------------------------- */
+.gac-eyedrop-hint {
+  font-size: 9px;
+  color: var(--warn);
+  letter-spacing: 0.5px;
+  line-height: 1.4;
+  padding: 6px 8px;
+  background: rgba(255,204,0,0.06);
+  border: 1px solid rgba(255,204,0,0.2);
+  border-radius: var(--r);
+}
+
+/* -- PIPELINE STATUS ---------------------------------------- */
+.gac-pipe-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gac-pipe-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.gac-pipe-step.done { color: var(--accent); }
+.gac-pipe-step.active { color: var(--text); font-weight: bold; }
+.gac-pipe-step-icon {
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 7px;
+  flex-shrink: 0;
+}
+.gac-pipe-step.done .gac-pipe-step-icon {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg0);
+}
+
+/* -- TOUCHUP PANEL ------------------------------------------ */
+.tu-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: var(--bg1);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+.tu-tool-btn {
+  padding: 5px 12px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  border-radius: var(--r);
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tu-tool-btn:hover { border-color: var(--accent2); color: var(--text); }
+.tu-tool-btn.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(0,245,160,0.1);
+}
+.tu-tool-btn.wand.active {
+  border-color: var(--warn);
+  color: var(--warn);
+  background: rgba(255,204,0,0.1);
+}
+.tu-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+.tu-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.tu-nav-btn {
+  width: 28px; height: 28px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.tu-nav-btn:first-child { border-radius: var(--r) 0 0 var(--r); }
+.tu-nav-btn:last-child  { border-radius: 0 var(--r) var(--r) 0; border-left: none; }
+.tu-nav-btn:hover { background: var(--bg3); color: var(--accent); }
+.tu-nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+.tu-counter {
+  font-size: 11px;
+  padding: 0 10px;
+  color: var(--accent2);
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  height: 28px;
+  display: flex; align-items: center;
+}
+.tu-status-badge {
+  font-size: 9px;
+  padding: 2px 7px;
+  border-radius: 10px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+.tu-status-badge.clean  { background: rgba(0,245,160,0.15); color: var(--accent); border: 1px solid rgba(0,245,160,0.3); }
+.tu-status-badge.edited { background: rgba(255,204,0,0.15);  color: var(--warn);   border: 1px solid rgba(255,204,0,0.3); }
+.tu-status-badge.skip   { background: rgba(90,120,140,0.2);  color: var(--text-dim); border: 1px solid var(--border); }
+
+.tu-canvas-wrap {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  padding: 40px;
+  background: repeating-conic-gradient(#1a2430 0% 25%, #0d1318 0% 50%) 0 0 / 16px 16px;
+  position: relative;
+  cursor: crosshair;
+}
+.tu-canvas-wrap::-webkit-scrollbar { width: 8px; height: 8px; }
+.tu-canvas-wrap::-webkit-scrollbar-track { background: var(--bg0); }
+.tu-canvas-wrap::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 4px; }
+.tu-canvas-wrap::-webkit-scrollbar-thumb:hover { background: var(--accent2); }
+
+#tu-canvas {
+  margin: auto;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+  box-shadow: 0 0 0 1px var(--border);
+  display: block;
+}
+#tu-canvas.brush-mode { cursor: none; }
+
+#tu-brush-cursor {
+  position: fixed;
+  pointer-events: none;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255,107,53,0.9);
+  background: rgba(255,107,53,0.1);
+  transform: translate(-50%,-50%);
+  display: none;
+  z-index: 1000;
+}
+
+.tu-zoom-badge {
+  position: absolute;
+  top: 8px; right: 10px;
+  background: rgba(8,12,16,0.7);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.tu-thumbnail-strip {
+  background: var(--bg1);
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 4px;
+  padding: 6px 12px;
+  overflow-x: auto;
+  flex-shrink: 0;
+  height: 60px;
+  align-items: center;
+}
+.tu-thumbnail-strip::-webkit-scrollbar { height: 3px; }
+.tu-thumbnail-strip::-webkit-scrollbar-thumb { background: var(--border); }
+.tu-thumb-item {
+  width: 44px; height: 44px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: repeating-conic-gradient(#1a2430 0% 25%, #0d1318 0% 50%) 0 0 / 8px 8px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+  transition: all 0.15s;
+}
+.tu-thumb-item:hover { border-color: var(--accent2); }
+.tu-thumb-item.active { border-color: var(--accent); box-shadow: 0 0 6px var(--accent); }
+.tu-thumb-item img { max-width: 38px; max-height: 38px; object-fit: contain; image-rendering: pixelated; }
+.tu-thumb-item.tu-edited::after {
+  content: '*';
+  position: absolute;
+  top: 1px; right: 2px;
+  font-size: 10px; color: var(--warn); font-weight: bold;
+}
+.tu-thumb-item.tu-skipped { opacity: 0.4; }
+
+/* -- SVG ICON UTILITY --------------------------------------- */
+.gac-svg-icon {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  vertical-align: middle;
+  stroke-width: 2;
+  stroke: currentColor;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+</style>
+</head>
+<body>
+<div class="gac-root">
+
+  <!-- HEADER -->
+  <header class="gac-header">
+    <div class="gac-logo">Game<span>Asset</span> Creator</div>
+    <div class="gac-tagline">SPRITE EXTRACTION PIPELINE &nbsp;|&nbsp; CLIENT-SIDE</div>
+  </header>
+
+  <!-- STAGE RAIL -->
+  <div class="gac-stages">
+    <button class="gac-stage-btn active" data-stage="0">
+      <span class="s-num">1</span> Upload
+    </button>
+    <button class="gac-stage-btn" data-stage="1">
+      <span class="s-num">2</span> Pick BG Color
+    </button>
+    <button class="gac-stage-btn" data-stage="2">
+      <span class="s-num">3</span> Extract Sprites
+    </button>
+    <button class="gac-stage-btn" data-stage="3">
+      <span class="s-num">4</span> Remove BG
+    </button>
+    <button class="gac-stage-btn" data-stage="4">
+      <span class="s-num">5</span> Touch-up
+    </button>
+    <button class="gac-stage-btn" data-stage="5">
+      <span class="s-num">6</span> Trim &amp; Center
+    </button>
+    <button class="gac-stage-btn" data-stage="6">
+      <span class="s-num">7</span> Export ZIP
+    </button>
+  </div>
+
+  <!-- BODY -->
+  <div class="gac-body">
+
+    <!-- SIDEBAR -->
+    <aside class="gac-sidebar">
+
+      <!-- Stage 0: Upload -->
+      <div id="sb-0" class="gac-section">
+        <div class="gac-section-title">Upload</div>
+        <div class="gac-stat"><span>Image loaded</span><b id="stat-count">0</b></div>
+        <div class="gac-stat"><span>Selected</span><b id="stat-sel">--</b></div>
+        <button class="gac-btn primary" onclick="document.getElementById('file-input').click()">+ Load Image</button>
+        <input id="file-input" type="file" accept="image/*" style="display:none">
+        <button class="gac-btn danger" onclick="clearAll()">Clear Image</button>
+        <button class="gac-btn blue" id="next-upload-btn" style="display:none" onclick="goStage(1)">Proceed</button>
+      </div>
+
+      <!-- Stage 1: Pick BG Color / Alpha Mode -->
+      <div id="sb-1" class="gac-section" style="display:none">
+        <div class="gac-section-title">Background Setup</div>
+
+        <!-- Alpha source toggle -->
+        <div class="gac-toggle-row">
+          <span>Already transparent (PNG alpha)</span>
+          <div class="gac-toggle" id="transparent-toggle" onclick="toggleTransparentMode()"></div>
+        </div>
+        <div class="gac-eyedrop-hint" id="transparent-auto-note">No transparent source detected -- enable manually if you know it applies.</div>
+
+        <div id="bg-color-controls">
+          <div class="gac-eyedrop-hint">Click on the canvas to sample the background color</div>
+          <div class="gac-color-row">
+            <div class="gac-swatch" id="bg-swatch"></div>
+            <div class="gac-color-text">
+              <div>RGB: <b id="bg-rgb">--</b></div>
+              <div>HEX: <b id="bg-hex">--</b></div>
+            </div>
+          </div>
+          <div class="gac-label">Tolerance <span id="tol-val">30</span></div>
+          <input type="range" class="gac-slider" id="tol-slider" min="1" max="120" value="30">
+
+          <div class="gac-toggle-row" style="margin-top:4px">
+            <span id="mode-lbl">Edge flood-fill (smart)</span>
+            <div class="gac-toggle on" id="mode-toggle" onclick="toggleDetectionMode()"></div>
+          </div>
+          <div class="gac-eyedrop-hint" id="mode-hint">Only removes background pixels connected to the image edge -- safe for matching colors inside the subject (e.g. white mountains on white bg).</div>
+        </div>
+
+        <div id="alpha-thresh-controls" style="display:none">
+          <div class="gac-label">Alpha threshold <span id="alpha-thresh-val">10</span></div>
+          <input type="range" class="gac-slider" id="alpha-thresh-slider" min="0" max="200" value="10">
+        </div>
+
+        <button class="gac-btn primary" onclick="confirmBgColor()">Proceed</button>
+      </div>
+
+      <!-- Stage 2: Extract Sprites -->
+      <div id="sb-2" class="gac-section" style="display:none">
+        <div class="gac-section-title">Sprite Detection</div>
+        <div class="gac-label">Min Size (px) <span id="min-sz-val">16</span></div>
+        <input type="range" class="gac-slider" id="min-sz-slider" min="4" max="128" value="16">
+
+        <div class="gac-label">Max Size (px) <span id="max-sz-val">1024</span></div>
+        <input type="range" class="gac-slider" id="max-sz-slider" min="64" max="2048" value="1024">
+
+        <div class="gac-label">Padding (px) <span id="pad-val">2</span></div>
+        <input type="range" class="gac-slider" id="pad-slider" min="0" max="16" value="2">
+
+        <div class="gac-label">Max Sprites <span id="max-sp-val">64</span></div>
+        <input type="range" class="gac-slider" id="max-sp-slider" min="1" max="256" value="64">
+
+
+        <div class="gac-toggle-row">
+          <span>Merge Overlap</span>
+          <div class="gac-toggle on" id="merge-toggle" onclick="this.classList.toggle('on')"></div>
+        </div>
+
+        <div class="gac-label">Detection Method</div>
+        <select class="gac-select" id="detect-method">
+          <option value="auto">Auto (Connected Components)</option>
+          <option value="grid">Uniform Grid Slicing</option>
+        </select>
+
+        <div id="grid-settings" style="display:none">
+          <div class="gac-label">Grid Cols <span id="cols-val">4</span></div>
+          <input type="range" class="gac-slider" id="cols-slider" min="1" max="32" value="4">
+          <div class="gac-label">Grid Rows <span id="rows-val">4</span></div>
+          <input type="range" class="gac-slider" id="rows-slider" min="1" max="32" value="4">
+        </div>
+
+        <button class="gac-btn primary" onclick="extractSprites()">Extract Sprites</button>
+        <button class="gac-btn blue" id="next-extract-btn" style="display:none" onclick="goStage(3)">Proceed</button>
+      </div>
+
+      <!-- Stage 3: Remove BG -->
+      <div id="sb-3" class="gac-section" style="display:none">
+        <div class="gac-section-title">Remove Background</div>
+        <div class="gac-label">Tolerance <span id="rm-tol-val">30</span></div>
+        <input type="range" class="gac-slider" id="rm-tol-slider" min="1" max="120" value="30">
+
+        <div class="gac-label">Edge Feather <span id="feather-val">1</span>px</div>
+        <input type="range" class="gac-slider" id="feather-slider" min="0" max="8" value="1">
+
+        <div class="gac-label">Erosion <span id="erode-val">0</span>px</div>
+        <input type="range" class="gac-slider" id="erode-slider" min="0" max="4" value="0">
+
+        <div class="gac-toggle-row">
+          <span>Smooth Mask</span>
+          <div class="gac-toggle on" id="smooth-toggle" onclick="this.classList.toggle('on')"></div>
+        </div>
+
+        <button class="gac-btn primary" onclick="removeBgFromSprites()">Remove Background</button>
+        <button class="gac-btn blue" id="next-removebg-btn" style="display:none" onclick="goStage(4)">Proceed</button>
+      </div>
+
+      <!-- Stage 4: Touch-up -->
+      <div id="sb-4" class="gac-section" style="display:none">
+        <div class="gac-section-title">Touch-up</div>
+
+        <div class="gac-stat"><span>Sprites</span><b id="tu-stat-total">0</b></div>
+        <div class="gac-stat"><span>Clean</span><b id="tu-stat-clean" style="color:var(--accent)">0</b></div>
+        <div class="gac-stat"><span>Edited</span><b id="tu-stat-edited" style="color:var(--warn)">0</b></div>
+        <div class="gac-stat"><span>Skipped</span><b id="tu-stat-skipped" style="color:var(--text-dim)">0</b></div>
+
+        <!-- Wand Settings -->
+        <div id="tu-wand-controls">
+          <div class="gac-label">Wand Power (Tol) <span id="tu-tol-val">35</span></div>
+          <input type="range" class="gac-slider" id="tu-tol-slider" min="1" max="200" value="35">
+          <div class="gac-label" style="margin-top:6px;">Expand Edge (Grow) <span id="tu-expand-val">1</span>px</div>
+          <input type="range" class="gac-slider" id="tu-expand-slider" min="0" max="4" value="1">
+          <div class="gac-toggle-row" style="margin-top:6px;">
+            <span>Contiguous</span>
+            <div class="gac-toggle on" id="tu-contiguous-toggle" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="gac-toggle-row" style="margin-top:6px;">
+            <span>Despill Edge (No Green)</span>
+            <div class="gac-toggle on" id="tu-despill-toggle" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="gac-eyedrop-hint" style="margin-top:4px;">Click patch to erase. Hold Shift and scroll to zoom in/out. Expand eliminates border fringe.</div>
+        </div>
+
+        <!-- Brush Settings -->
+        <div id="tu-brush-controls" style="display:none;">
+          <div class="gac-label">Brush Radius <span id="tu-brush-val">10</span>px</div>
+          <input type="range" class="gac-slider" id="tu-brush-slider" min="1" max="50" value="10">
+          <div class="gac-eyedrop-hint" style="margin-top:4px;">Click &amp; drag to erase stray pixels. Use [ and ] to resize brush. Hold Shift and scroll to zoom in/out.</div>
+        </div>
+
+        <button class="gac-btn" id="sb-tu-btn-defringe" style="border-color:var(--accent);color:var(--accent);" onclick="tuDefringeCurrent()" title="Automatically remove fringe and despill border pixels on current sprite">
+          <svg class="gac-svg-icon" viewBox="0 0 24 24"><path d="M12 2l2.4 7.2h7.6l-6.1 4.5 2.3 7.3-6.2-4.6-6.2 4.6 2.3-7.3-6.1-4.5h7.6z"/></svg>
+          <span id="sb-tu-btn-defringe-label">Clean Green Halo</span>
+        </button>
+
+        <button class="gac-btn" onclick="tuUndo()" title="Undo last touch-up action (Ctrl+Z)">
+          <svg class="gac-svg-icon" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+          Undo (Ctrl+Z)
+        </button>
+        <button class="gac-btn danger" onclick="tuResetCurrent()">Reset Sprite</button>
+        <button class="gac-btn" onclick="tuSkipCurrent()">Skip This Sprite</button>
+        <button class="gac-btn" style="border-color:var(--muted);color:var(--text-dim);" onclick="tuSkipAll()">Skip All (Use As-Is)</button>
+        <button class="gac-btn primary" onclick="tuConfirmAll()">Proceed</button>
+      </div>
+
+      <!-- Stage 5: Trim & Center -->
+      <div id="sb-5" class="gac-section" style="display:none">
+        <div class="gac-section-title">Canvas &amp; Layout</div>
+        <div class="gac-label">Canvas Size <span id="canvas-sz-val">256</span>px</div>
+        <input type="range" class="gac-slider" id="canvas-sz-slider" min="32" max="1024" step="32" value="256">
+
+        <div class="gac-label">Margin (px) <span id="margin-val">8</span></div>
+        <input type="range" class="gac-slider" id="margin-slider" min="0" max="64" value="8">
+
+        <div class="gac-toggle-row">
+          <span>No-upscale (nearest size)</span>
+          <div class="gac-toggle" id="noupscale-toggle" onclick="toggleNoUpscale()"></div>
+        </div>
+        <div class="gac-eyedrop-hint">Each sprite is placed on the smallest standard canvas that fits it (16..512) instead of being stretched up to the size above -- the size above becomes a cap, not a forced target.</div>
+
+        <button class="gac-btn primary" onclick="trimAndCenter()">Trim &amp; Center</button>
+        <button class="gac-btn blue" id="next-trim-btn" style="display:none" onclick="goStage(6)">Proceed</button>
+      </div>
+
+      <!-- Stage 6: Export -->
+      <div id="sb-6" class="gac-section" style="display:none">
+        <div class="gac-section-title">Export Options</div>
+        <div class="gac-label">Format</div>
+        <select class="gac-select" id="export-fmt">
+          <option value="png">PNG (Lossless 32-bit)</option>
+        </select>
+
+        <div class="gac-label">Folder / Package Name</div>
+        <input class="gac-input" id="zip-name" value="sprites" placeholder="e.g. hero_sprites">
+
+        <div class="gac-label">Base Filename</div>
+        <input class="gac-input" id="base-name" value="sprite" placeholder="e.g. sprite">
+
+        <div class="gac-label">Folder Structure</div>
+        <select class="gac-select" id="zip-folder-mode">
+          <option value="flat">Single Folder (ZIP Root - No nested sprite folder)</option>
+          <option value="named">Enclosed in Folder inside ZIP</option>
+        </select>
+
+        <button class="gac-btn primary" onclick="downloadZip()">Download All as ZIP</button>
+        <button class="gac-btn" onclick="downloadAllPngs()">Download as Individual PNGs</button>
+      </div>
+
+      <!-- Pipeline Summary (always visible) -->
+      <div class="gac-section" style="margin-top:auto">
+        <div class="gac-section-title">Pipeline</div>
+        <div class="gac-pipe-summary">
+          <div class="gac-pipe-step active" id="ps-0"><span class="gac-pipe-step-icon">1</span> Upload Images</div>
+          <div class="gac-pipe-step" id="ps-1"><span class="gac-pipe-step-icon">2</span> Pick Background</div>
+          <div class="gac-pipe-step" id="ps-2"><span class="gac-pipe-step-icon">3</span> Extract Sprites</div>
+          <div class="gac-pipe-step" id="ps-3"><span class="gac-pipe-step-icon">4</span> Remove Background</div>
+          <div class="gac-pipe-step" id="ps-4"><span class="gac-pipe-step-icon">5</span> Touch-up</div>
+          <div class="gac-pipe-step" id="ps-5"><span class="gac-pipe-step-icon">6</span> Trim &amp; Center</div>
+          <div class="gac-pipe-step" id="ps-6"><span class="gac-pipe-step-icon">7</span> Export ZIP</div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- MAIN PANELS -->
+    <main class="gac-main">
+
+      <!-- STAGE 0: Upload -->
+      <div class="gac-panel" id="panel-0">
+        <div class="gac-canvas-toolbar">
+          <span>SOURCE IMAGE &nbsp;|&nbsp; <span class="gac-kbd">Scroll</span> Zoom &nbsp;|&nbsp; <span class="gac-kbd">Drag</span> Pan</span>
+          <span class="sep">|</span>
+          <span id="src-meta">No image loaded</span>
+          <div style="margin-left:auto;display:flex;align-items:center;gap:4px;">
+            <button class="gac-btn-mini" onclick="vpZoom('main', -0.2)">-</button>
+            <span class="gac-zoom-badge" id="zoom-badge-main">Fit</span>
+            <button class="gac-btn-mini" onclick="vpZoom('main', 0.2)">+</button>
+            <button class="gac-btn-mini" onclick="vpFit('main')">Fit</button>
+            <button class="gac-btn-mini" onclick="vpReset100('main')">1:1</button>
+          </div>
+        </div>
+        <div class="gac-canvas-wrap" id="drop-area">
+          <div class="gac-dropzone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+            <div class="gac-dropzone-icon">+</div>
+            <div class="gac-dropzone-title">Drop Sprite Sheet or Image Here</div>
+            <div class="gac-dropzone-sub">Supports PNG, JPG, WebP, GIF -- single image or sprite sheet.<br>Files are processed 100% locally in your browser.</div>
+            <button class="gac-btn primary" style="margin-top:8px" onclick="event.stopPropagation();document.getElementById('file-input').click()">Select Image</button>
+          </div>
+          <canvas id="main-canvas" style="display:none"></canvas>
+        </div>
+        <div class="gac-log" id="log-0">
+          <div class="gac-log-dot"></div>
+          <span id="log-text-0">Ready. Load an image or sprite sheet to begin.</span>
+        </div>
+      </div>
+
+      <!-- STAGE 1: Pick BG Color / Alpha Mode -->
+      <div class="gac-panel" id="panel-1">
+        <div class="gac-canvas-toolbar">
+          <span>CLICK TO PICK BG &nbsp;|&nbsp; <span class="gac-kbd">Scroll</span> Zoom &nbsp;|&nbsp; <span class="gac-kbd">Drag</span> Pan</span>
+          <span class="sep">|</span>
+          <span>Pos: <b id="tb-pos">--</b> &nbsp;|&nbsp; Color: <b id="tb-col">--</b></span>
+          <div style="margin-left:auto;display:flex;align-items:center;gap:4px;">
+            <button class="gac-btn-mini" onclick="vpZoom('eyedrop', -0.2)">-</button>
+            <span class="gac-zoom-badge" id="zoom-badge-eyedrop">Fit</span>
+            <button class="gac-btn-mini" onclick="vpZoom('eyedrop', 0.2)">+</button>
+            <button class="gac-btn-mini" onclick="vpFit('eyedrop')">Fit</button>
+            <button class="gac-btn-mini" onclick="vpReset100('eyedrop')">1:1</button>
+          </div>
+        </div>
+        <div class="gac-canvas-wrap" id="eyedrop-wrap">
+          <canvas id="eyedrop-canvas"></canvas>
+        </div>
+        <div class="gac-log" id="log-1">
+          <div class="gac-log-dot"></div>
+          <span id="log-text-1">Click the background area, adjust tolerance, then confirm.</span>
+        </div>
+      </div>
+
+      <!-- STAGE 2: Extract Sprites -->
+      <div class="gac-panel" id="panel-2">
+        <div class="gac-canvas-toolbar">
+          <span>BOUNDING BOX DETECTION &nbsp;|&nbsp; <span class="gac-kbd">Scroll</span> Zoom &nbsp;|&nbsp; <span class="gac-kbd">Drag</span> Pan</span>
+          <span class="sep">|</span>
+          <span>Found: <b id="tb-sprite-cnt">0</b> sprites</span>
+          <div style="margin-left:auto;display:flex;align-items:center;gap:4px;">
+            <button class="gac-btn-mini" onclick="vpZoom('bbox', -0.2)">-</button>
+            <span class="gac-zoom-badge" id="zoom-badge-bbox">Fit</span>
+            <button class="gac-btn-mini" onclick="vpZoom('bbox', 0.2)">+</button>
+            <button class="gac-btn-mini" onclick="vpFit('bbox')">Fit</button>
+            <button class="gac-btn-mini" onclick="vpReset100('bbox')">1:1</button>
+          </div>
+        </div>
+        <div class="gac-canvas-wrap" id="bbox-wrap">
+          <canvas id="bbox-canvas"></canvas>
+        </div>
+        <div class="gac-log" id="log-2">
+          <div class="gac-log-dot"></div>
+          <span id="log-text-2">Tune parameters on the left and click "Extract Sprites".</span>
+        </div>
+      </div>
+
+      <!-- STAGE 3: Remove BG -->
+      <div class="gac-panel" id="panel-3">
+        <div class="gac-canvas-toolbar">
+          <span>BACKGROUND REMOVED PREVIEW</span>
+          <span class="sep">|</span>
+          <span>Sprites: <b id="tb-rmbg-cnt">0</b></span>
+          <span class="sep">|</span>
+          <span style="color:var(--warn);font-size:10px;">Hover card to Delete / Drop unwanted sprites</span>
+        </div>
+        <div class="gac-result-area" id="rmbg-area">
+          <div class="gac-sprite-grid" id="rmbg-grid"></div>
+        </div>
+        <div class="gac-log" id="log-3">
+          <div class="gac-log-dot"></div>
+          <span id="log-text-3">Click "Remove Background" to process all extracted sprites.</span>
+        </div>
+      </div>
+
+      <!-- STAGE 4: Touch-up -->
+      <div class="gac-panel" id="panel-4">
+        <!-- Tool toolbar -->
+        <div class="tu-toolbar">
+          <button class="tu-tool-btn wand active" id="tu-btn-wand" onclick="tuSelectTool('wand')">
+            <svg class="gac-svg-icon" viewBox="0 0 24 24"><path d="M15 4V2m0 16v-2m7-7h-2M6 11H4m14.5-5.5L17 7m-10 10l-1.5 1.5M18.5 18L17 16.5M7 7.5L5.5 6M2 22l10-10"/></svg>
+            Magic Wand
+          </button>
+          <button class="tu-tool-btn" id="tu-btn-brush" onclick="tuSelectTool('brush')">
+            <svg class="gac-svg-icon" viewBox="0 0 24 24"><path d="M18 2l4 4-10 10H8v-4L18 2z"/><path d="M2 22h20"/></svg>
+            Erase Brush
+          </button>
+          <button class="tu-tool-btn" id="tu-btn-defringe" onclick="tuDefringeCurrent()" title="Automatically remove fringe and despill border pixels on current sprite">
+            <svg class="gac-svg-icon" viewBox="0 0 24 24"><path d="M12 2l2.4 7.2h7.6l-6.1 4.5 2.3 7.3-6.2-4.6-6.2 4.6 2.3-7.3-6.1-4.5h7.6z"/></svg>
+            <span id="tu-btn-defringe-label">Clean Green Halo</span>
+          </button>
+          <div class="tu-sep"></div>
+          <span id="tu-cur-name" style="font-size:10px;color:var(--accent2);letter-spacing:1px;max-width:42px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle;cursor:default;" title="--">--</span>
+          <span id="tu-cur-badge" class="tu-status-badge clean" style="margin-left:4px;">clean</span>
+          <div class="tu-sep"></div>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <button class="gac-btn-mini" onclick="tuZoomStep(-1)" title="Zoom Out">-</button>
+            <span class="gac-zoom-badge" id="tu-zoom-badge-tb">Fit</span>
+            <button class="gac-btn-mini" onclick="tuZoomStep(1)" title="Zoom In">+</button>
+            <button class="gac-btn-mini" onclick="tuFit()" title="Fit Sprite to Viewport">Fit</button>
+            <button class="gac-btn-mini" onclick="tuReset100()" title="100% Size (1:1)">1:1</button>
+          </div>
+          <div class="tu-nav" style="margin-left:auto;">
+            <button class="tu-nav-btn" id="tu-prev-btn" onclick="tuNavigate(-1)" title="Previous Sprite (Left Arrow or A)" disabled>
+              <svg class="gac-svg-icon" style="margin:0" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <div class="tu-counter" id="tu-counter">0 / 0</div>
+            <button class="tu-nav-btn" id="tu-next-btn" onclick="tuNavigate(1)" title="Next Sprite (Right Arrow or D)" disabled>
+              <svg class="gac-svg-icon" style="margin:0" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+          <div class="tu-sep"></div>
+          <button class="gac-btn-mini" onclick="toggleShortcutsModal()" title="View Keyboard &amp; Mouse Shortcuts" style="color:var(--accent);border-color:rgba(0,245,160,0.3);gap:4px;">
+            <svg class="gac-svg-icon" viewBox="0 0 24 24" style="width:12px;height:12px;margin:0;"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            Shortcuts
+          </button>
+        </div>
+
+        <!-- Interactive Quick Hints Bar -->
+        <div class="tu-hint-bar" id="tu-hint-bar">
+          <div class="tu-hint-item">
+            <span class="gac-kbd">Shift</span> + <span class="gac-kbd">Scroll</span>
+            <span>Zoom at Cursor</span>
+          </div>
+          <div class="tu-hint-item">
+            <span class="gac-kbd">Scroll</span>
+            <span>Pan Up/Down</span>
+          </div>
+          <div class="tu-hint-item">
+            <span class="gac-kbd">Space</span> + <span class="gac-kbd">Drag</span>
+            <span>Hand Pan</span>
+          </div>
+          <div class="tu-hint-item" id="tu-hint-brush" style="display:none;">
+            <span class="gac-kbd">[</span> <span class="gac-kbd">]</span>
+            <span>Resize Brush</span>
+          </div>
+          <div class="tu-hint-item">
+            <span class="gac-kbd">Ctrl</span> + <span class="gac-kbd">Z</span>
+            <span>Undo</span>
+          </div>
+          <div class="tu-hint-item">
+            <span class="gac-kbd">A</span> / <span class="gac-kbd">D</span>
+            <span>Prev/Next</span>
+          </div>
+        </div>
+
+        <!-- Canvas -->
+        <div class="tu-canvas-wrap" id="tu-canvas-wrap">
+          <canvas id="tu-canvas"></canvas>
+          <div class="tu-zoom-badge" id="tu-zoom-badge" title="Hold Shift and Scroll to zoom in/out">1x</div>
+        </div>
+        <!-- Thumbnail strip -->
+        <div class="tu-thumbnail-strip" id="tu-thumb-strip"></div>
+        <div class="gac-log" id="log-4">
+          <div class="gac-log-dot"></div>
+          <span id="log-text-4">Select Magic Wand or Brush to clean up transparent sprites.</span>
+        </div>
+        <!-- Invisible brush cursor -->
+        <div id="tu-brush-cursor"></div>
+      </div>
+
+      <!-- STAGE 5: Trim & Center -->
+      <div class="gac-panel" id="panel-5">
+        <div class="gac-canvas-toolbar">
+          <span>TRIM &amp; CENTER</span><span class="sep">|</span>
+          <span>Canvas: <b id="tb-canvas-sz">256x256</b> &nbsp;|&nbsp; <b id="tb-trim-cnt">0</b> sprites</span>
+        </div>
+        <div class="gac-result-area" id="trim-area">
+          <div class="gac-sprite-grid" id="final-grid"></div>
+        </div>
+        <div class="gac-log" id="log-5">
+          <div class="gac-log-dot"></div>
+          <span id="log-text-5">Adjust canvas size and padding, then click "Trim &amp; Center".</span>
+        </div>
+      </div>
+
+      <!-- STAGE 6: Export -->
+      <div class="gac-panel" id="panel-6">
+        <div class="gac-canvas-toolbar">
+          <span>READY TO EXPORT</span><span class="sep">|</span>
+          <span><b id="tb-exp-cnt">0</b> assets ready</span>
+        </div>
+        <div class="gac-result-area">
+          <div class="gac-sprite-grid" id="export-grid"></div>
+        </div>
+        <div class="gac-log" id="log-6">
+          <div class="gac-log-dot"></div>
+          <span id="log-text-6">Ready to download ZIP package or individual PNG files.</span>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- SHORTCUTS & INTERACTION CHEAT-SHEET MODAL -->
+  <div class="gac-modal-overlay" id="shortcuts-modal" onclick="if(event.target===this) toggleShortcutsModal()">
+    <div class="gac-modal-card">
+      <div class="gac-modal-header">
+        <div class="gac-modal-title">
+          <svg class="gac-svg-icon" viewBox="0 0 24 24" style="width:15px;height:15px;margin:0;"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+          Keyboard &amp; Mouse Shortcuts
+        </div>
+        <button class="gac-modal-close" onclick="toggleShortcutsModal()" title="Close">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="gac-shortcuts-grid">
+        <div class="gac-shortcut-row">
+          <span>Zoom at Cursor</span>
+          <span><span class="gac-kbd">Shift</span> + <span class="gac-kbd">Scroll</span></span>
+        </div>
+        <div class="gac-shortcut-row">
+          <span>Pan Canvas Up/Down</span>
+          <span><span class="gac-kbd">Scroll</span></span>
+        </div>
+        <div class="gac-shortcut-row">
+          <span>Hand Pan View</span>
+          <span><span class="gac-kbd">Space</span> + <span class="gac-kbd">Drag</span></span>
+        </div>
+        <div class="gac-shortcut-row">
+          <span>Middle-Mouse Pan</span>
+          <span><span class="gac-kbd">Middle Click</span> + <span class="gac-kbd">Drag</span></span>
+        </div>
+        <div class="gac-shortcut-row">
+          <span>Undo Touch-up</span>
+          <span><span class="gac-kbd">Ctrl</span> + <span class="gac-kbd">Z</span></span>
+        </div>
+        <div class="gac-shortcut-row">
+          <span>Switch Sprite</span>
+          <span><span class="gac-kbd">A</span> / <span class="gac-kbd">D</span> or Arrow Keys</span>
+        </div>
+        <div class="gac-shortcut-row">
+          <span>Adjust Brush Size</span>
+          <span><span class="gac-kbd">[</span> and <span class="gac-kbd">]</span></span>
+        </div>
+        <div class="gac-shortcut-row">
+          <span>Magic Wand Erase</span>
+          <span><span class="gac-kbd">Click</span> color patch</span>
+        </div>
+        <div class="gac-shortcut-row">
+          <span>Brush Erase</span>
+          <span><span class="gac-kbd">Click + Drag</span></span>
+        </div>
+        <div class="gac-shortcut-row">
+          <span>Drop / Delete Sprite</span>
+          <span>Click red icon on card (Stage 4)</span>
+        </div>
+        <div class="gac-shortcut-row">
+          <span>Close Shortcuts</span>
+          <span><span class="gac-kbd">Esc</span> or Click Outside</span>
+        </div>
+        <div class="gac-shortcut-row">
+          <span>Export Package</span>
+          <span>Stage 6 Download ZIP</span>
+        </div>
+      </div>
+      <button class="gac-btn primary" onclick="toggleShortcutsModal()" style="margin-top:6px;width:100%;justify-content:center;display:flex;align-items:center;">Got It</button>
+    </div>
+  </div>
+</div>
+
+<script>
+//<![CDATA[
+// -- Blogger Entity Auto-Decoder & Immunity -------------------
+function decodeHtmlEntities(str) {
+  if (!str || typeof str !== 'string') return str;
+  const d = document.createElement('div');
+  d.innerHTML = str;
+  return d.textContent || d.innerText || str;
+}
+
+function autoFixBloggerDom() {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+  let node;
+  while ((node = walker.nextNode())) {
+    if (/&#\d+;/.test(node.nodeValue)) {
+      node.nodeValue = decodeHtmlEntities(node.nodeValue);
+    }
+  }
+}
+window.addEventListener('DOMContentLoaded', autoFixBloggerDom);
+
+// ==============================================================
+// PIPELINE STATE
+// ==============================================================
+const state = {
+  images: [],             // [{ name, img, canvas, hasAlpha }]
+  currentImgIdx: 0,
+  bgColor: null,          // { r, g, b }
+  tolerance: 30,
+  detectionMode: 'flood', // 'flood' (edge flood-fill, default) | 'global' (legacy color match anywhere)
+  transparentMode: false, // true = source already has alpha transparency; skip color-key entirely
+  transparentModeManual: false, // true once user has manually overridden the auto-detection
+  alphaThreshold: 10,     // pixels with alpha <= this are treated as background in alpha mode
+  noUpscale: false,       // trim & center: snap to nearest bucket size instead of forcing canvasSz
+  sprites: [],            // [{ canvas, x, y, w, h, name }]
+  extractedBoxes: [],     // [{ x, y, w, h }]
+  transparentSprites: [], // [{ canvas, name, origCanvas }]
+  finalSprites: [],       // [{ canvas, name }]
+};
+
+// ==============================================================
+// HELPERS
+// ==============================================================
+function log(stage, msg, type='info') {
+  const el = document.getElementById(`log-text-${stage}`);
+  const dot = document.querySelector(`#log-${stage} .gac-log-dot`);
+  if (!el) return;
+  el.textContent = msg;
+  if (dot) {
+    dot.className = 'gac-log-dot' + (type === 'warn' ? ' warn' : type === 'err' ? ' err' : '');
+  }
+}
+
+function bindSlider(id, valId, cb) {
+  const s = document.getElementById(id);
+  const v = document.getElementById(valId);
+  s.addEventListener('input', () => {
+    v.textContent = s.value;
+    if (cb) cb(+s.value);
+  });
+}
+
+bindSlider('tol-slider',      'tol-val',      v => { state.tolerance = v; updateEyeCanvas(); });
+bindSlider('rm-tol-slider',   'rm-tol-val',   null);
+bindSlider('feather-slider',  'feather-val',  null);
+bindSlider('erode-slider',    'erode-val',    null);
+bindSlider('min-sz-slider',   'min-sz-val',   null);
+bindSlider('max-sz-slider',   'max-sz-val',   null);
+bindSlider('pad-slider',      'pad-val',      null);
+bindSlider('max-sp-slider',   'max-sp-val',   null);
+bindSlider('cols-slider',     'cols-val',     null);
+bindSlider('rows-slider',     'rows-val',     null);
+bindSlider('canvas-sz-slider','canvas-sz-val',null);
+bindSlider('margin-slider',   'margin-val',   null);
+bindSlider('alpha-thresh-slider','alpha-thresh-val', v => { state.alphaThreshold = v; });
+
+function toggleDetectionMode() {
+  const t = document.getElementById('mode-toggle');
+  t.classList.toggle('on');
+  const isFlood = t.classList.contains('on');
+  state.detectionMode = isFlood ? 'flood' : 'global';
+  const lbl = document.getElementById('mode-lbl');
+  const hint = document.getElementById('mode-hint');
+  lbl.textContent = isFlood ? 'Edge flood-fill (smart)' : 'Global color match (legacy)';
+  hint.textContent = isFlood
+    ? 'Only removes background pixels connected to the image edge -- safe for matching colors inside the subject (e.g. white mountains on white bg).'
+    : 'Removes every pixel matching the bg color, anywhere in the image -- can eat into the subject if it shares the bg color.';
+}
+
+document.getElementById('detect-method').addEventListener('change', e => {
+  document.getElementById('grid-settings').style.display =
+    e.target.value === 'grid' ? 'block' : 'none';
+});
+
+// ==============================================================
+// STAGE 0: UPLOAD & INGESTION
+// ==============================================================
+const fileInput = document.getElementById('file-input');
+const dropZone  = document.getElementById('drop-zone');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave',() => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  handleFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener('change', e => handleFiles(e.target.files));
+
+function handleFiles(files) {
+  const imgFiles = Array.from(files).filter(f => f.type.startsWith('image/'));
+  if (!imgFiles.length) return;
+  if (imgFiles.length > 1) {
+    log(0, 'Single image mode active. Processing the first image.', 'info');
+  }
+  const f = imgFiles[0];
+  clearAll();
+
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width  = img.width;
+      c.height = img.height;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0);
+
+      const hasAlpha = detectHasAlpha(c);
+      state.images = [{ name: f.name, img, canvas: c, hasAlpha }];
+      log(0, `Loaded: ${f.name} (${img.width}x${img.height})${hasAlpha ? ' -- transparent BG detected' : ''}`, 'ok');
+      selectImage(0);
+      refreshTransparentModeSuggestion();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(f);
+  if (fileInput) fileInput.value = '';
+}
+
+// Sample pixels across the image; if a meaningful fraction are non-opaque,
+// treat the source as already having a transparent background.
+function detectHasAlpha(canvas) {
+  const w = canvas.width, h = canvas.height;
+  if (!w || !h) return false;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const data = ctx.getImageData(0, 0, w, h).data;
+  let sampled = 0, transparentish = 0;
+  const step = Math.max(1, Math.floor((w * h) / 10000));
+  for (let i = 0; i < w * h; i += step) {
+    sampled++;
+    const a = data[i * 4 + 3];
+    if (a < 250) transparentish++;
+  }
+  // Require a real chunk of transparency (not just a couple of AA edge pixels)
+  return sampled > 0 && (transparentish / sampled) > 0.02;
+}
+
+function refreshTransparentModeSuggestion() {
+  if (state.transparentModeManual || !state.images.length) return;
+  const anyAlpha = state.images.some(im => im.hasAlpha);
+  setTransparentMode(anyAlpha, false);
+}
+
+function setTransparentMode(on, isManual) {
+  state.transparentMode = on;
+  if (isManual) state.transparentModeManual = true;
+
+  const toggle = document.getElementById('transparent-toggle');
+  const note = document.getElementById('transparent-auto-note');
+  const colorSection = document.getElementById('bg-color-controls');
+  const alphaControls = document.getElementById('alpha-thresh-controls');
+
+  if (toggle) toggle.classList.toggle('on', on);
+  if (colorSection) colorSection.style.opacity = on ? '0.35' : '1';
+  if (colorSection) colorSection.style.pointerEvents = on ? 'none' : '';
+  if (alphaControls) alphaControls.style.display = on ? 'block' : 'none';
+
+  // Already-clean alpha rarely needs erosion/feather -- default them off.
+  if (on) {
+    const f = document.getElementById('feather-slider');
+    const fv = document.getElementById('feather-val');
+    const er = document.getElementById('erode-slider');
+    const erv = document.getElementById('erode-val');
+    if (f) { f.value = 0; if (fv) fv.textContent = '0'; }
+    if (er) { er.value = 0; if (erv) erv.textContent = '0'; }
+  }
+
+  if (note) {
+    const anyAlpha = state.images.some(im => im.hasAlpha);
+    note.textContent = anyAlpha
+      ? 'Auto-detected: at least one loaded image already has a transparent background.'
+      : 'No transparent source detected -- enable manually if you know it applies.';
+  }
+}
+
+function toggleTransparentMode() {
+  setTransparentMode(!state.transparentMode, true);
+}
+
+function selectImage(idx) {
+  state.currentImgIdx = idx;
+  const cur = state.images[idx];
+  document.getElementById('stat-count').textContent = state.images.length;
+  document.getElementById('stat-sel').textContent = cur.name.substring(0, 16);
+  document.getElementById('src-meta').textContent = `${cur.name} (${cur.img.width}x${cur.img.height})`;
+  const nextBtn = document.getElementById('next-upload-btn');
+  if (nextBtn) nextBtn.style.display = 'block';
+
+  const mc = document.getElementById('main-canvas');
+  mc.width  = cur.img.width;
+  mc.height = cur.img.height;
+  const mctx = mc.getContext('2d');
+  mctx.drawImage(cur.img, 0, 0);
+  mc.style.display = 'block';
+  dropZone.style.display = 'none';
+  setTimeout(() => vpFit('main'), 20);
+
+  setupEyedropCanvas();
+}
+
+function clearAll() {
+  state.images = [];
+  state.sprites = [];
+  state.extractedBoxes = [];
+  state.transparentSprites = [];
+  state.finalSprites = [];
+  state.bgColor = null;
+  state.transparentMode = false;
+  state.transparentModeManual = false;
+
+  // Tab 0: Upload
+  const statCount = document.getElementById('stat-count');
+  if (statCount) statCount.textContent = '0';
+  const statSel = document.getElementById('stat-sel');
+  if (statSel) statSel.textContent = '--';
+  const srcMeta = document.getElementById('src-meta');
+  if (srcMeta) srcMeta.textContent = 'No image loaded';
+  const mainCanvas = document.getElementById('main-canvas');
+  if (mainCanvas) {
+    mainCanvas.style.display = 'none';
+    const mctx = mainCanvas.getContext('2d');
+    if (mctx) mctx.clearRect(0, 0, mainCanvas.width, mainCanvas.height);
+    mainCanvas.width = 0; mainCanvas.height = 0;
+  }
+  if (dropZone) dropZone.style.display = 'flex';
+  const nextUploadBtn = document.getElementById('next-upload-btn');
+  if (nextUploadBtn) nextUploadBtn.style.display = 'none';
+
+  // Tab 1: Pick BG
+  const bgSwatch = document.getElementById('bg-swatch');
+  if (bgSwatch) bgSwatch.style.background = '#00ff00';
+  const bgRgb = document.getElementById('bg-rgb');
+  if (bgRgb) bgRgb.textContent = '--';
+  const bgHex = document.getElementById('bg-hex');
+  if (bgHex) bgHex.textContent = '--';
+  const tbPos = document.getElementById('tb-pos');
+  if (tbPos) tbPos.textContent = '--';
+  const tbCol = document.getElementById('tb-col');
+  if (tbCol) tbCol.textContent = '--';
+  if (eyedropCanvas) {
+    const ectx = eyedropCanvas.getContext('2d');
+    if (ectx) ectx.clearRect(0, 0, eyedropCanvas.width, eyedropCanvas.height);
+    eyedropCanvas.width = 0; eyedropCanvas.height = 0;
+  }
+
+  // Tab 2: Extract Sprites
+  const bboxCanvas = document.getElementById('bbox-canvas');
+  if (bboxCanvas) {
+    const bctx = bboxCanvas.getContext('2d');
+    if (bctx) bctx.clearRect(0, 0, bboxCanvas.width, bboxCanvas.height);
+    bboxCanvas.width = 0; bboxCanvas.height = 0;
+  }
+  const tbSpriteCnt = document.getElementById('tb-sprite-cnt');
+  if (tbSpriteCnt) tbSpriteCnt.textContent = '0';
+  const nextExtractBtn = document.getElementById('next-extract-btn');
+  if (nextExtractBtn) nextExtractBtn.style.display = 'none';
+
+  // Tab 3: Remove BG
+  const rmbgGrid = document.getElementById('rmbg-grid');
+  if (rmbgGrid) rmbgGrid.innerHTML = '';
+  const tbRmbgCnt = document.getElementById('tb-rmbg-cnt');
+  if (tbRmbgCnt) tbRmbgCnt.textContent = '0';
+  const nextRmbgBtn = document.getElementById('next-removebg-btn');
+  if (nextRmbgBtn) nextRmbgBtn.style.display = 'none';
+
+  // Tab 4: Touch-up
+  tu.workingCanvases = [];
+  tu.undoStacks = [];
+  tu.statuses = [];
+  tu.idx = 0;
+  if (tuCanvas) {
+    const tuCtx = tuCanvas.getContext('2d');
+    if (tuCtx) tuCtx.clearRect(0, 0, tuCanvas.width, tuCanvas.height);
+    tuCanvas.width = 0; tuCanvas.height = 0;
+  }
+  const tuThumbStrip = document.getElementById('tu-thumb-strip');
+  if (tuThumbStrip) tuThumbStrip.innerHTML = '';
+  const tuCurName = document.getElementById('tu-cur-name');
+  if (tuCurName) { tuCurName.textContent = '--'; tuCurName.title = '--'; }
+  const tuCurBadge = document.getElementById('tu-cur-badge');
+  if (tuCurBadge) { tuCurBadge.className = 'tu-status-badge clean'; tuCurBadge.textContent = 'clean'; }
+  const tuCounter = document.getElementById('tu-counter');
+  if (tuCounter) tuCounter.textContent = '0 / 0';
+  const tuTotal = document.getElementById('tu-stat-total');
+  if (tuTotal) tuTotal.textContent = '0';
+  const tuClean = document.getElementById('tu-stat-clean');
+  if (tuClean) tuClean.textContent = '0';
+  const tuEdited = document.getElementById('tu-stat-edited');
+  if (tuEdited) tuEdited.textContent = '0';
+  const tuSkipped = document.getElementById('tu-stat-skipped');
+  if (tuSkipped) tuSkipped.textContent = '0';
+  const tuPrev = document.getElementById('tu-prev-btn');
+  if (tuPrev) tuPrev.disabled = true;
+  const tuNext = document.getElementById('tu-next-btn');
+  if (tuNext) tuNext.disabled = true;
+
+  // Tab 5: Trim & Center
+  const finalGrid = document.getElementById('final-grid');
+  if (finalGrid) finalGrid.innerHTML = '';
+  const tbTrimCnt = document.getElementById('tb-trim-cnt');
+  if (tbTrimCnt) tbTrimCnt.textContent = '0';
+  const nextTrimBtn = document.getElementById('next-trim-btn');
+  if (nextTrimBtn) nextTrimBtn.style.display = 'none';
+
+  // Tab 6: Export
+  const exportGrid = document.getElementById('export-grid');
+  if (exportGrid) exportGrid.innerHTML = '';
+  const tbExpCnt = document.getElementById('tb-exp-cnt');
+  if (tbExpCnt) tbExpCnt.textContent = '0';
+
+  // Viewports reset
+  if (viewports.main) { viewports.main.zoom = 1; viewports.main.panX = 0; viewports.main.panY = 0; viewports.main.isFit = true; vpApply('main'); }
+  if (viewports.eyedrop) { viewports.eyedrop.zoom = 1; viewports.eyedrop.panX = 0; viewports.eyedrop.panY = 0; viewports.eyedrop.isFit = true; vpApply('eyedrop'); }
+  if (viewports.bbox) { viewports.bbox.zoom = 1; viewports.bbox.panX = 0; viewports.bbox.panY = 0; viewports.bbox.isFit = true; vpApply('bbox'); }
+
+  log(0, 'Image and all downstream caches cleared.');
+}
+
+// ==============================================================
+// STAGE 1: PICK BG COLOR
+// ==============================================================
+const eyedropCanvas = document.getElementById('eyedrop-canvas');
+
+function setupEyedropCanvas() {
+  if (!state.images.length) return;
+  const cur = state.images[state.currentImgIdx];
+  eyedropCanvas.width  = cur.img.width;
+  eyedropCanvas.height = cur.img.height;
+  updateEyeCanvas();
+  setTimeout(() => vpFit('eyedrop'), 20);
+}
+
+function updateEyeCanvas() {
+  if (!state.images.length) return;
+  const cur = state.images[state.currentImgIdx];
+  const ctx = eyedropCanvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(cur.canvas, 0, 0);
+
+  if (state.bgColor) {
+    const idata = ctx.getImageData(0, 0, cur.img.width, cur.img.height);
+    const d = idata.data;
+    const {r:br,g:bg,b:bb} = state.bgColor;
+    const tol = state.tolerance;
+
+    for (let i = 0; i < d.length; i += 4) {
+      const dist = Math.sqrt((d[i]-br)**2 + (d[i+1]-bg)**2 + (d[i+2]-bb)**2);
+      if (dist <= tol) {
+        d[i]   = Math.min(255, d[i]   + 40);
+        d[i+1] = Math.max(0,   d[i+1] - 40);
+        d[i+2] = Math.max(0,   d[i+2] - 40);
+      }
+    }
+    ctx.putImageData(idata, 0, 0);
+  }
+}
+
+// Eyedrop click handled via viewport system
+eyedropCanvas.addEventListener('mousemove', e => {
+  if (viewports.eyedrop.isDragging && viewports.eyedrop.dragDist >= 3) return;
+  const cur = state.images[state.currentImgIdx];
+  if (!cur) return;
+  const { x, y } = getCanvasPixelCoords(eyedropCanvas, e);
+  if (x >= 0 && x < cur.img.width && y >= 0 && y < cur.img.height) {
+    const ctx = cur.canvas.getContext('2d', { willReadFrequently: true });
+    const p = ctx.getImageData(x, y, 1, 1).data;
+    document.getElementById('tb-pos').textContent = `${x},${y}`;
+    document.getElementById('tb-col').textContent = `RGB(${p[0]},${p[1]},${p[2]})`;
+  }
+});
+
+// ==============================================================
+// VIEWPORT PAN & ZOOM SYSTEM (STAGES 0, 1, 2)
+// ==============================================================
+const viewports = {
+  main:    { zoom: 1, panX: 0, panY: 0, isFit: true, isDragging: false, startX: 0, startY: 0, dragDist: 0, canvasId: 'main-canvas', wrapId: 'drop-area' },
+  eyedrop: { zoom: 1, panX: 0, panY: 0, isFit: true, isDragging: false, startX: 0, startY: 0, dragDist: 0, canvasId: 'eyedrop-canvas', wrapId: 'eyedrop-wrap' },
+  bbox:    { zoom: 1, panX: 0, panY: 0, isFit: true, isDragging: false, startX: 0, startY: 0, dragDist: 0, canvasId: 'bbox-canvas', wrapId: 'bbox-wrap' },
+};
+
+function vpApply(name) {
+  const vp = viewports[name];
+  const canvas = document.getElementById(vp.canvasId);
+  const badge  = document.getElementById('zoom-badge-' + name);
+  if (!canvas) return;
+
+  canvas.style.transform = `translate(${vp.panX}px, ${vp.panY}px) scale(${vp.zoom})`;
+  if (badge) {
+    badge.textContent = vp.isFit ? 'Fit' : `${Math.round(vp.zoom * 100)}%`;
+  }
+}
+
+function vpFit(name) {
+  const vp = viewports[name];
+  const canvas = document.getElementById(vp.canvasId);
+  const wrap   = document.getElementById(vp.wrapId);
+  if (!canvas || !wrap || !canvas.width || !canvas.height) return;
+
+  const pad = 30;
+  const availW = Math.max(80, wrap.clientWidth - pad);
+  const availH = Math.max(80, wrap.clientHeight - pad);
+
+  const scale = Math.min(availW / canvas.width, availH / canvas.height, 1);
+  vp.zoom = scale;
+  vp.panX = 0;
+  vp.panY = 0;
+  vp.isFit = true;
+  canvas.style.transition = 'transform 0.15s ease-out';
+  vpApply(name);
+  setTimeout(() => { canvas.style.transition = ''; }, 160);
+}
+
+function vpReset100(name) {
+  const vp = viewports[name];
+  const canvas = document.getElementById(vp.canvasId);
+  vp.zoom = 1;
+  vp.panX = 0;
+  vp.panY = 0;
+  vp.isFit = false;
+  if (canvas) canvas.style.transition = 'transform 0.15s ease-out';
+  vpApply(name);
+  if (canvas) setTimeout(() => { canvas.style.transition = ''; }, 160);
+}
+
+function vpZoom(name, delta) {
+  const vp = viewports[name];
+  const factor = delta > 0 ? 1.25 : 0.8;
+  const newZoom = Math.max(0.05, Math.min(32, vp.zoom * factor));
+  vp.zoom = newZoom;
+  vp.isFit = false;
+  const canvas = document.getElementById(vp.canvasId);
+  if (canvas) canvas.style.transition = 'transform 0.1s ease-out';
+  vpApply(name);
+  if (canvas) setTimeout(() => { canvas.style.transition = ''; }, 110);
+}
+
+function vpZoomAt(name, factor, clientX, clientY) {
+  const vp = viewports[name];
+  const wrap = document.getElementById(vp.wrapId);
+  if (!wrap) return;
+
+  const newZoom = Math.max(0.05, Math.min(32, vp.zoom * factor));
+  const wrapRect = wrap.getBoundingClientRect();
+  const mouseX = clientX - (wrapRect.left + wrapRect.width / 2);
+  const mouseY = clientY - (wrapRect.top  + wrapRect.height / 2);
+
+  vp.panX = mouseX - (mouseX - vp.panX) * (newZoom / vp.zoom);
+  vp.panY = mouseY - (mouseY - vp.panY) * (newZoom / vp.zoom);
+  vp.zoom = newZoom;
+  vp.isFit = false;
+  vpApply(name);
+}
+
+function getCanvasPixelCoords(canvas, e) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width  / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const x = Math.floor((e.clientX - rect.left) * scaleX);
+  const y = Math.floor((e.clientY - rect.top)  * scaleY);
+  return { x, y };
+}
+
+function initViewport(name) {
+  const vp = viewports[name];
+  const wrap = document.getElementById(vp.wrapId);
+  const canvas = document.getElementById(vp.canvasId);
+  if (!wrap || !canvas) return;
+
+  let lastX = 0, lastY = 0;
+
+  wrap.addEventListener('wheel', e => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.15 : 0.85;
+    vpZoomAt(name, factor, e.clientX, e.clientY);
+  }, { passive: false });
+
+  wrap.addEventListener('mousedown', e => {
+    if (e.button !== 0) return;
+    vp.isDragging = true;
+    vp.startX = e.clientX;
+    vp.startY = e.clientY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    vp.dragDist = 0;
+    canvas.style.transition = 'none';
+    wrap.classList.add('is-panning');
+  });
+
+  window.addEventListener('mousemove', e => {
+    if (!vp.isDragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    vp.panX += dx;
+    vp.panY += dy;
+    vp.dragDist += Math.abs(dx) + Math.abs(dy);
+    vpApply(name);
+  });
+
+  window.addEventListener('mouseup', e => {
+    if (!vp.isDragging) return;
+    vp.isDragging = false;
+    wrap.classList.remove('is-panning');
+    if (name === 'eyedrop' && vp.dragDist < 5) {
+      handleEyedropClick(e);
+    }
+  });
+}
+
+function handleEyedropClick(e) {
+  const cur = state.images[state.currentImgIdx];
+  if (!cur) return;
+  const canvas = document.getElementById('eyedrop-canvas');
+  const { x, y } = getCanvasPixelCoords(canvas, e);
+  if (x < 0 || x >= cur.img.width || y < 0 || y >= cur.img.height) return;
+
+  const ctx = cur.canvas.getContext('2d', { willReadFrequently: true });
+  const p = ctx.getImageData(x, y, 1, 1).data;
+  state.bgColor = { r: p[0], g: p[1], b: p[2] };
+
+  const hex = '#' + [p[0],p[1],p[2]].map(val => val.toString(16).padStart(2,'0')).join('');
+  document.getElementById('bg-swatch').style.background = hex;
+  document.getElementById('bg-rgb').textContent = `${p[0]},${p[1]},${p[2]}`;
+  document.getElementById('bg-hex').textContent = hex;
+  document.getElementById('tb-pos').textContent = `${x},${y}`;
+  document.getElementById('tb-col').textContent = `RGB(${p[0]},${p[1]},${p[2]})`;
+
+  updateEyeCanvas();
+  tuUpdateDefringeButton();
+  log(1, `Sampled BG Color: RGB(${p[0]},${p[1]},${p[2]}) at (${x},${y})`, 'ok');
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  initViewport('main');
+  initViewport('eyedrop');
+  initViewport('bbox');
+  tuUpdateDefringeButton();
+});
+
+window.addEventListener('resize', () => {
+  if (viewports.main.isFit)    vpFit('main');
+  if (viewports.eyedrop.isFit) vpFit('eyedrop');
+  if (viewports.bbox.isFit)    vpFit('bbox');
+});
+
+
+function confirmBgColor() {
+  setTransparentMode(state.transparentMode, state.transparentModeManual);
+
+  if (state.transparentMode) {
+    log(1, `Transparent mode: extraction will use the existing alpha channel (threshold=${state.alphaThreshold}).`, 'ok');
+  } else if (!state.bgColor) {
+    state.bgColor = { r: 0, g: 255, b: 0 };
+    log(1, 'No color picked -- defaulting to Chroma Green (0,255,0)', 'warn');
+  } else {
+    log(1, `BG color confirmed: RGB(${state.bgColor.r},${state.bgColor.g},${state.bgColor.b}) tol=${state.tolerance} mode=${state.detectionMode}`, 'ok');
+  }
+
+  // Invalidate downstream sprites if background color/mode was confirmed or changed
+  state.sprites = [];
+  state.extractedBoxes = [];
+  state.transparentSprites = [];
+  state.finalSprites = [];
+  tu.workingCanvases = [];
+  tu.undoStacks = [];
+  tu.statuses = [];
+  const nextExtract = document.getElementById('next-extract-btn');
+  if (nextExtract) nextExtract.style.display = 'none';
+  const nextRmbg = document.getElementById('next-removebg-btn');
+  if (nextRmbg) nextRmbg.style.display = 'none';
+  const nextTrim = document.getElementById('next-trim-btn');
+  if (nextTrim) nextTrim.style.display = 'none';
+  const tbSp = document.getElementById('tb-sprite-cnt');
+  if (tbSp) tbSp.textContent = '0';
+  const tbRm = document.getElementById('tb-rmbg-cnt');
+  if (tbRm) tbRm.textContent = '0';
+
+  tuUpdateDefringeButton();
+  goStage(2);
+}
+
+// ==============================================================
+// SHARED: BACKGROUND MASK BUILDERS
+// ==============================================================
+function buildGlobalBgMask(data, w, h, bgColor, tol) {
+  const bg = new Uint8Array(w * h);
+  const {r:br, g:bgc, b:bb} = bgColor;
+  for (let i = 0; i < w * h; i++) {
+    const ri = i * 4;
+    const R = data[ri], G = data[ri+1], B = data[ri+2];
+    const dist = Math.sqrt((R-br)**2 + (G-bgc)**2 + (B-bb)**2);
+    bg[i] = dist <= tol ? 1 : 0;
+  }
+  return bg;
+}
+
+function buildFloodBgMask(data, w, h, bgColor, tol) {
+  const bg = new Uint8Array(w * h);
+  const visited = new Uint8Array(w * h);
+  const {r:br, g:bgc, b:bb} = bgColor;
+
+  function matches(i) {
+    const ri = i * 4;
+    const R = data[ri], G = data[ri+1], B = data[ri+2];
+    return Math.sqrt((R-br)**2 + (G-bgc)**2 + (B-bb)**2) <= tol;
+  }
+
+  const queue = [];
+  // Top & bottom borders
+  for (let x = 0; x < w; x++) {
+    const top = x;
+    if (!visited[top] && matches(top)) { visited[top] = 1; bg[top] = 1; queue.push(top); }
+    const btm = (h - 1) * w + x;
+    if (!visited[btm] && matches(btm)) { visited[btm] = 1; bg[btm] = 1; queue.push(btm); }
+  }
+  // Left & right borders
+  for (let y = 0; y < h; y++) {
+    const lft = y * w;
+    if (!visited[lft] && matches(lft)) { visited[lft] = 1; bg[lft] = 1; queue.push(lft); }
+    const rgt = y * w + (w - 1);
+    if (!visited[rgt] && matches(rgt)) { visited[rgt] = 1; bg[rgt] = 1; queue.push(rgt); }
+  }
+
+  let head = 0;
+  while (head < queue.length) {
+    const idx = queue[head++];
+    const cx = idx % w;
+    const cy = Math.floor(idx / w);
+
+    if (cx > 0) {
+      const ni = idx - 1;
+      if (!visited[ni]) { visited[ni] = 1; if (matches(ni)) { bg[ni] = 1; queue.push(ni); } }
+    }
+    if (cx < w - 1) {
+      const ni = idx + 1;
+      if (!visited[ni]) { visited[ni] = 1; if (matches(ni)) { bg[ni] = 1; queue.push(ni); } }
+    }
+    if (cy > 0) {
+      const ni = idx - w;
+      if (!visited[ni]) { visited[ni] = 1; if (matches(ni)) { bg[ni] = 1; queue.push(ni); } }
+    }
+    if (cy < h - 1) {
+      const ni = idx + w;
+      if (!visited[ni]) { visited[ni] = 1; if (matches(ni)) { bg[ni] = 1; queue.push(ni); } }
+    }
+  }
+
+  return bg;
+}
+
+function buildAlphaBgMask(data, w, h, alphaThreshold) {
+  const bg = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    bg[i] = data[i * 4 + 3] <= alphaThreshold ? 1 : 0;
+  }
+  return bg;
+}
+
+function buildBgMask(data, w, h, bgColor, tol, mode) {
+  if (mode === 'alpha') return buildAlphaBgMask(data, w, h, state.alphaThreshold);
+  return mode === 'global'
+    ? buildGlobalBgMask(data, w, h, bgColor, tol)
+    : buildFloodBgMask(data, w, h, bgColor, tol);
+}
+
+function effectiveDetectionMode() {
+  return state.transparentMode ? 'alpha' : state.detectionMode;
+}
+
+// ==============================================================
+// STAGE 2: EXTRACT SPRITES
+// ==============================================================
+// Calculate high-contrast colors for selection bounding boxes relative to background
+function getBboxColors() {
+  const bg = state.bgColor;
+  if (!bg || state.transparentMode) {
+    return {
+      stroke: '#00f5a0',
+      outerStroke: '#000000',
+      fill: 'rgba(0, 245, 160, 0.14)',
+      tagBg: '#00f5a0',
+      tagText: '#000000'
+    };
+  }
+
+  const lum = (0.299 * bg.r + 0.587 * bg.g + 0.114 * bg.b);
+  const isGreenKey = bg.g > 130 && bg.g > bg.r * 1.2 && bg.g > bg.b * 1.2;
+  const isBlueKey  = bg.b > 130 && bg.b > bg.r * 1.2 && bg.b > bg.g * 1.2;
+  const isRedKey   = bg.r > 130 && bg.r > bg.g * 1.2 && bg.r > bg.b * 1.2;
+
+  let stroke, outerStroke, fill, tagBg, tagText;
+
+  if (isGreenKey) {
+    // Chroma Green: maximum contrast is neon magenta / fuchsia
+    stroke = '#ff007f';
+    outerStroke = '#000000';
+    fill = 'rgba(255, 0, 127, 0.16)';
+    tagBg = '#ff007f';
+    tagText = '#ffffff';
+  } else if (isBlueKey) {
+    // Chroma Blue: maximum contrast is neon yellow
+    stroke = '#ffee00';
+    outerStroke = '#000000';
+    fill = 'rgba(255, 238, 0, 0.16)';
+    tagBg = '#ffee00';
+    tagText = '#000000';
+  } else if (isRedKey) {
+    // Red: electric cyan
+    stroke = '#00f0ff';
+    outerStroke = '#000000';
+    fill = 'rgba(0, 240, 255, 0.16)';
+    tagBg = '#00f0ff';
+    tagText = '#000000';
+  } else if (lum > 170) {
+    // Light / White background: deep electric crimson / magenta
+    stroke = '#e6005c';
+    outerStroke = '#ffffff';
+    fill = 'rgba(230, 0, 92, 0.14)';
+    tagBg = '#e6005c';
+    tagText = '#ffffff';
+  } else {
+    // Dark / Black background: neon mint
+    stroke = '#00f5a0';
+    outerStroke = '#000000';
+    fill = 'rgba(0, 245, 160, 0.16)';
+    tagBg = '#00f5a0';
+    tagText = '#000000';
+  }
+
+  return { stroke, outerStroke, fill, tagBg, tagText };
+}
+
+function extractSprites() {
+  if (!state.images.length) { log(2, 'No images loaded!', 'err'); return; }
+  if (!state.bgColor && !state.transparentMode) { log(2, 'No bg color set! Go to step 2.', 'warn'); }
+
+  const cur = state.images[state.currentImgIdx];
+  const { width: w, height: h } = cur.img;
+  const ctx = cur.canvas.getContext('2d', { willReadFrequently: true });
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const data = imgData.data;
+
+  const tol     = +document.getElementById('tol-slider').value;
+  const minSz   = +document.getElementById('min-sz-slider').value;
+  const maxSz   = +document.getElementById('max-sz-slider').value;
+  const pad     = +document.getElementById('pad-slider').value;
+  const method  = document.getElementById('detect-method').value;
+  const doMerge = document.getElementById('merge-toggle').classList.contains('on');
+
+  let boxes = [];
+
+  if (method === 'grid') {
+    const cols = +document.getElementById('cols-slider').value;
+    const rows = +document.getElementById('rows-slider').value;
+    const cellW = Math.floor(w / cols);
+    const cellH = Math.floor(h / rows);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        boxes.push({
+          x: c * cellW, y: r * cellH,
+          w: cellW,     h: cellH
+        });
+      }
+    }
+  } else {
+    // Connected components extraction
+    const bgColor = state.bgColor || { r: 0, g: 255, b: 0 };
+    const bgMask = buildBgMask(data, w, h, bgColor, tol, effectiveDetectionMode());
+    const mask = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) mask[i] = bgMask[i] ? 0 : 1;
+
+    const visited = new Uint8Array(w * h);
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const idx = y * w + x;
+        if (!mask[idx] || visited[idx]) continue;
+
+        let minX = x, maxX = x, minY = y, maxY = y;
+        let pixelCount = 0;
+        const queue = [idx];
+        visited[idx] = 1;
+
+        while (queue.length > 0) {
+          const curIdx = queue.pop();
+          const cx = curIdx % w;
+          const cy = Math.floor(curIdx / w);
+          pixelCount++;
+
+          if (cx < minX) minX = cx;
+          if (cx > maxX) maxX = cx;
+          if (cy < minY) minY = cy;
+          if (cy > maxY) maxY = cy;
+
+          const neighbors = [
+            cy > 0 ? curIdx - w : -1,
+            cy < h - 1 ? curIdx + w : -1,
+            cx > 0 ? curIdx - 1 : -1,
+            cx < w - 1 ? curIdx + 1 : -1
+          ];
+
+          for (const n of neighbors) {
+            if (n >= 0 && mask[n] && !visited[n]) {
+              visited[n] = 1;
+              queue.push(n);
+            }
+          }
+        }
+
+        const bw = maxX - minX + 1;
+        const bh = maxY - minY + 1;
+
+        if (bw >= minSz && bh >= minSz && bw <= maxSz && bh <= maxSz && pixelCount > 16) {
+          boxes.push({
+            x: Math.max(0, minX - pad),
+            y: Math.max(0, minY - pad),
+            w: Math.min(w - minX, bw + pad * 2),
+            h: Math.min(h - minY, bh + pad * 2)
+          });
+        }
+      }
+    }
+
+    if (doMerge) {
+      boxes = mergeBoxes(boxes);
+    }
+  }
+
+
+  // Limit extracted boxes if max-sp-slider is set
+  const maxSpEl = document.getElementById('max-sp-slider');
+  if (maxSpEl) {
+    const maxSp = +maxSpEl.value;
+    if (maxSp > 0) boxes = boxes.slice(0, maxSp);
+  }
+
+  state.extractedBoxes = boxes;
+  drawBboxPreview(cur, boxes);
+
+  // Slice into individual sprite canvases
+  state.sprites = boxes.map((b, i) => {
+    const sc = document.createElement('canvas');
+    sc.width  = b.w;
+    sc.height = b.h;
+    const sctx = sc.getContext('2d', { willReadFrequently: true });
+    sctx.drawImage(cur.canvas, b.x, b.y, b.w, b.h, 0, 0, b.w, b.h);
+    return {
+      canvas: sc,
+      x: b.x, y: b.y, w: b.w, h: b.h,
+      name: `${cur.name.replace(/\.[^/.]+$/, '')}_sprite_${String(i+1).padStart(3,'0')}`
+    };
+  });
+
+  document.getElementById('tb-sprite-cnt').textContent = state.sprites.length;
+  document.getElementById('next-extract-btn').style.display = 'block';
+  setTimeout(() => vpFit('bbox'), 20);
+  log(2, `Extracted ${state.sprites.length} sprites from ${cur.name}`, 'ok');
+}
+
+function drawBboxPreview(cur, boxes) {
+  const bc = document.getElementById('bbox-canvas');
+  if (!bc || !cur) return;
+  const w = cur.img.width;
+  const h = cur.img.height;
+  bc.width  = w;
+  bc.height = h;
+  const bctx = bc.getContext('2d');
+  bctx.drawImage(cur.canvas, 0, 0);
+
+  if (!boxes || !boxes.length) return;
+
+  const colors = getBboxColors();
+  const maxDim = Math.max(w, h);
+  const strokeW = Math.max(2, Math.round(maxDim / 450));
+  const outerStrokeW = strokeW + 2;
+  const fontSize = Math.max(12, Math.round(maxDim / 65));
+  const tagPadX = Math.round(fontSize * 0.4);
+  const tagPadY = Math.round(fontSize * 0.2);
+
+  boxes.forEach((b, i) => {
+    // 1. Semi-transparent tinted fill
+    bctx.fillStyle = colors.fill;
+    bctx.fillRect(b.x, b.y, b.w, b.h);
+
+    // 2. Outer high-contrast halo stroke (guarantees visibility against any surface)
+    bctx.strokeStyle = colors.outerStroke;
+    bctx.lineWidth = outerStrokeW;
+    bctx.strokeRect(b.x, b.y, b.w, b.h);
+
+    // 3. Inner bright vibrant stroke
+    bctx.strokeStyle = colors.stroke;
+    bctx.lineWidth = strokeW;
+    bctx.strokeRect(b.x, b.y, b.w, b.h);
+
+    // 4. Prominent number tag badge in corner
+    const tagText = `#${i + 1}`;
+    bctx.font = `bold ${fontSize}px monospace`;
+    const textWidth = bctx.measureText(tagText).width;
+    const badgeW = textWidth + tagPadX * 2;
+    const badgeH = fontSize + tagPadY * 2;
+    const badgeX = b.x;
+    const badgeY = b.y;
+
+    // Badge background with dark border
+    bctx.fillStyle = colors.outerStroke;
+    bctx.fillRect(badgeX, badgeY, badgeW, badgeH);
+    bctx.fillStyle = colors.tagBg;
+    bctx.fillRect(badgeX + 1, badgeY + 1, badgeW - 2, badgeH - 2);
+
+    // Badge text
+    bctx.fillStyle = colors.tagText;
+    bctx.textBaseline = 'middle';
+    bctx.fillText(tagText, badgeX + tagPadX, badgeY + badgeH / 2);
+  });
+}
+
+function setupBboxCanvas() {
+  const bc = document.getElementById('bbox-canvas');
+  if (!bc) return;
+  if (!state.images.length) {
+    bc.width = 0; bc.height = 0;
+    return;
+  }
+  const cur = state.images[state.currentImgIdx];
+  if (!cur) return;
+
+  if (state.sprites.length > 0 && state.extractedBoxes && state.extractedBoxes.length > 0) {
+    drawBboxPreview(cur, state.extractedBoxes);
+  } else {
+    // Stage 2 starts by showing the current source image rather than an empty black canvas!
+    bc.width = cur.img.width;
+    bc.height = cur.img.height;
+    const bctx = bc.getContext('2d');
+    bctx.drawImage(cur.canvas, 0, 0);
+    log(2, 'Image ready. Adjust parameters on the left and click "Extract Sprites".');
+  }
+  setTimeout(() => vpFit('bbox'), 20);
+}
+
+function mergeBoxes(boxes) {
+  let merged = true;
+  while (merged) {
+    merged = false;
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i], b = boxes[j];
+        if (a.x < b.x + b.w && a.x + a.w > b.x &&
+            a.y < b.y + b.h && a.y + a.h > b.y) {
+          const nx = Math.min(a.x, b.x);
+          const ny = Math.min(a.y, b.y);
+          boxes[i] = {
+            x: nx, y: ny,
+            w: Math.max(a.x + a.w, b.x + b.w) - nx,
+            h: Math.max(a.y + a.h, b.y + b.h) - ny
+          };
+          boxes.splice(j, 1);
+          merged = true;
+          break;
+        }
+      }
+      if (merged) break;
+    }
+  }
+  return boxes;
+}
+
+// ==============================================================
+// STAGE 3: REMOVE BG
+// ==============================================================
+function removeBgFromSprites() {
+  if (!state.sprites.length) { log(3, 'No sprites extracted! Run step 3 first.', 'err'); return; }
+
+  const tol     = +document.getElementById('rm-tol-slider').value;
+  const feather = +document.getElementById('feather-slider').value;
+  const erode   = +document.getElementById('erode-slider').value;
+  const smooth  = document.getElementById('smooth-toggle').classList.contains('on');
+
+  state.transparentSprites = state.sprites.map(sp => {
+    const { width: w, height: h } = sp.canvas;
+    const ctx = sp.canvas.getContext('2d', { willReadFrequently: true });
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const data = imgData.data;
+
+    const out = document.createElement('canvas');
+    out.width  = w;
+    out.height = h;
+    const outCtx = out.getContext('2d', { willReadFrequently: true });
+    const outData = outCtx.createImageData(w, h);
+    const outD = outData.data;
+
+    const alpha = new Float32Array(w * h);
+    const bgColor = state.bgColor || { r: 0, g: 255, b: 0 };
+    const mode = effectiveDetectionMode();
+
+    if (mode === 'alpha') {
+      for (let pi = 0; pi < w * h; pi++) alpha[pi] = data[pi * 4 + 3];
+    } else {
+      const bgMask = buildBgMask(data, w, h, bgColor, tol, mode);
+      for (let pi = 0; pi < w * h; pi++) alpha[pi] = bgMask[pi] ? 0 : 255;
+    }
+
+    // Erosion on alpha mask
+    if (erode > 0) {
+      const temp = new Float32Array(alpha);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let minVal = 255;
+          for (let dy = -erode; dy <= erode; dy++) {
+            for (let dx = -erode; dx <= erode; dx++) {
+              const nx = x + dx, ny = y + dy;
+              if (nx >= 0 && nx < w && ny >= 0 && ny < h) {
+                minVal = Math.min(minVal, temp[ny * w + nx]);
+              }
+            }
+          }
+          alpha[y * w + x] = minVal;
+        }
+      }
+    }
+
+    // Feather / blur on alpha
+    if (feather > 0) {
+      const temp = new Float32Array(alpha);
+      const r = feather;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let sum = 0, count = 0;
+          for (let dy = -r; dy <= r; dy++) {
+            for (let dx = -r; dx <= r; dx++) {
+              const nx = x + dx, ny = y + dy;
+              if (nx >= 0 && nx < w && ny >= 0 && ny < h) {
+                sum += temp[ny * w + nx];
+                count++;
+              }
+            }
+          }
+          alpha[y * w + x] = sum / count;
+        }
+      }
+    }
+
+    // Write back RGB with new alpha
+    for (let i = 0; i < w * h; i++) {
+      const ri = i * 4;
+      outD[ri]   = data[ri];
+      outD[ri+1] = data[ri+1];
+      outD[ri+2] = data[ri+2];
+      outD[ri+3] = smooth ? Math.round(alpha[i]) : (alpha[i] > 128 ? 255 : 0);
+    }
+
+    outCtx.putImageData(outData, 0, 0);
+
+    return {
+      canvas: out,
+      name: sp.name,
+      origCanvas: sp.canvas
+    };
+  });
+
+  renderRmbgGrid();
+  document.getElementById('tb-rmbg-cnt').textContent = state.transparentSprites.length;
+  document.getElementById('next-removebg-btn').style.display = 'block';
+  document.getElementById('next-removebg-btn').onclick = () => goStage(4);
+  log(3, `BG removed from ${state.transparentSprites.length} sprites (mode: ${effectiveDetectionMode()})`, 'ok');
+}
+
+function deleteRmbgSprite(idx) {
+  if (idx < 0 || idx >= state.transparentSprites.length) return;
+  const dropped = state.transparentSprites.splice(idx, 1)[0];
+  if (state.sprites && state.sprites.length > idx) {
+    state.sprites.splice(idx, 1);
+  }
+  if (state.extractedBoxes && state.extractedBoxes.length > idx) {
+    state.extractedBoxes.splice(idx, 1);
+  }
+
+  // Also sync touch-up working canvases if initialized
+  if (tu.workingCanvases && tu.workingCanvases.length > idx) {
+    tu.workingCanvases.splice(idx, 1);
+    tu.undoStacks.splice(idx, 1);
+    tu.statuses.splice(idx, 1);
+    if (tu.idx >= tu.workingCanvases.length) {
+      tu.idx = Math.max(0, tu.workingCanvases.length - 1);
+    }
+  }
+
+  // Update counts
+  const rmbgCnt = document.getElementById('tb-rmbg-cnt');
+  if (rmbgCnt) rmbgCnt.textContent = state.transparentSprites.length;
+  const bboxCnt = document.getElementById('tb-sprite-cnt');
+  if (bboxCnt) bboxCnt.textContent = state.sprites.length;
+
+  if (state.transparentSprites.length === 0) {
+    const nextBtn = document.getElementById('next-removebg-btn');
+    if (nextBtn) nextBtn.style.display = 'none';
+    const grid = document.getElementById('rmbg-grid');
+    if (grid) {
+      grid.innerHTML = `
+        <div class="gac-empty-placeholder">
+          <div class="ep-title">All Sprites Dropped</div>
+          <div class="ep-sub">All sprites were removed. Go back to Stage 3 (Extract Sprites) to re-extract or adjust detection parameters.</div>
+          <button class="gac-btn primary" onclick="goStage(2)">Back to Extract Sprites</button>
+        </div>
+      `;
+    }
+    log(3, `Dropped ${dropped.name}. No sprites remaining.`, 'warn');
+  } else {
+    renderRmbgGrid();
+    log(3, `Dropped ${dropped.name}. ${state.transparentSprites.length} sprites remaining.`, 'info');
+  }
+}
+
+function renderRmbgGrid() {
+  const grid = document.getElementById('rmbg-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  if (!state.transparentSprites.length) {
+    grid.innerHTML = `
+      <div class="gac-empty-placeholder">
+        <div class="ep-title">No Sprites Available</div>
+        <div class="ep-sub">Extract sprites in Stage 3 first, then click "Remove Background".</div>
+      </div>
+    `;
+    return;
+  }
+
+  state.transparentSprites.forEach((sp, i) => {
+    const card = document.createElement('div');
+    card.className = 'gac-sprite-card';
+    card.innerHTML = `
+      <button class="del-btn" onclick="event.stopPropagation(); deleteRmbgSprite(${i})" title="Delete / Drop this sprite" aria-label="Delete sprite">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+      <div class="gac-sprite-thumb"><img src="${sp.canvas.toDataURL()}"></div>
+      <div class="gac-sprite-name">${sp.name}</div>
+      <div class="gac-sprite-meta">${sp.canvas.width}x${sp.canvas.height}</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ==============================================================
+// STAGE 4: TOUCH-UP
+// ==============================================================
+const tu = {
+  idx: 0,
+  tool: 'wand',
+  zoom: 1,
+  painting: false,
+  workingCanvases: [],
+  undoStacks: [],
+  statuses: [],
+};
+
+const tuCanvas      = document.getElementById('tu-canvas');
+const tuBrushCursor = document.getElementById('tu-brush-cursor');
+
+function initTouchup() {
+  const wrap = document.getElementById('tu-canvas-wrap');
+  const emptyDiv = document.getElementById('tu-empty-notice');
+
+  if (!state.transparentSprites.length) {
+    log(4, 'No sprites to touch up! Remove BG first.', 'warn');
+    const strip = document.getElementById('tu-thumb-strip');
+    if (strip) strip.innerHTML = '';
+    if (tuCanvas) {
+      tuCanvas.width = 0; tuCanvas.height = 0;
+      tuCanvas.style.display = 'none';
+    }
+    if (wrap && !emptyDiv) {
+      const notice = document.createElement('div');
+      notice.id = 'tu-empty-notice';
+      notice.className = 'gac-empty-placeholder';
+      notice.innerHTML = `
+        <div class="ep-title">No Sprites Ready for Touch-Up</div>
+        <div class="ep-sub">Please extract sprites and remove background in previous stages first.</div>
+        <button class="gac-btn primary" onclick="goStage(3)">Go to Remove BG</button>
+      `;
+      wrap.appendChild(notice);
+    }
+    return;
+  }
+
+  if (emptyDiv) emptyDiv.remove();
+  if (tuCanvas) tuCanvas.style.display = 'block';
+
+  tu.workingCanvases = state.transparentSprites.map(sp => {
+    const c = document.createElement('canvas');
+    c.width  = sp.canvas.width;
+    c.height = sp.canvas.height;
+    c.getContext('2d', { willReadFrequently: true }).drawImage(sp.canvas, 0, 0);
+    return c;
+  });
+  tu.undoStacks = state.transparentSprites.map(() => []);
+  tu.statuses   = state.transparentSprites.map(() => 'clean');
+
+  tuBuildThumbStrip();
+  tuLoadSprite(0);
+  tuUpdateSidebar();
+  tuUpdateDefringeButton();
+}
+
+function tuBuildThumbStrip() {
+  const strip = document.getElementById('tu-thumb-strip');
+  strip.innerHTML = '';
+  state.transparentSprites.forEach((sp, i) => {
+    const item = document.createElement('div');
+    item.className = 'tu-thumb-item' + (i === 0 ? ' active' : '');
+    item.id = `tu-th-${i}`;
+    item.title = sp.name;
+    const img = document.createElement('img');
+    img.src = tu.workingCanvases[i].toDataURL();
+    item.appendChild(img);
+    item.addEventListener('click', () => tuLoadSprite(i));
+    strip.appendChild(item);
+  });
+}
+
+function tuCalcFitZoom(wc) {
+  const wrap = document.getElementById('tu-canvas-wrap');
+  const availW = Math.max(80, (wrap.clientWidth || 800) - 64);
+  const availH = Math.max(80, (wrap.clientHeight || 600) - 64);
+  const scale = Math.min(availW / wc.width, availH / wc.height);
+  if (scale >= 1) {
+    return Math.min(Math.floor(scale), 8);
+  } else {
+    // For large sprites, allow zooming all the way out with comfortable margin
+    return Math.max(0.05, Math.floor(scale * 20) / 20);
+  }
+}
+
+function tuApplyZoom(newZoom) {
+  if (tu.idx < 0 || !tu.workingCanvases[tu.idx]) return;
+  const wc = tu.workingCanvases[tu.idx];
+  tu.zoom = Math.max(0.05, Math.min(16, Math.round(newZoom * 100) / 100));
+  const dw = Math.max(1, Math.round(wc.width * tu.zoom));
+  const dh = Math.max(1, Math.round(wc.height * tu.zoom));
+  tuCanvas.style.width  = `${dw}px`;
+  tuCanvas.style.height = `${dh}px`;
+  const zText = `${tu.zoom.toFixed(2)}x`;
+  const zBadge = document.getElementById('tu-zoom-badge');
+  if (zBadge) zBadge.textContent = zText;
+  const zTb = document.getElementById('tu-zoom-badge-tb');
+  if (zTb) zTb.textContent = zText;
+}
+
+function tuFit() {
+  if (tu.idx < 0 || !tu.workingCanvases[tu.idx]) return;
+  const wc = tu.workingCanvases[tu.idx];
+  tuApplyZoom(tuCalcFitZoom(wc));
+}
+
+function tuReset100() {
+  tuApplyZoom(1.0);
+}
+
+function tuZoomStep(dir) {
+  let next;
+  if (dir > 0) {
+    if (tu.zoom < 0.2) next = tu.zoom + 0.05;
+    else if (tu.zoom < 1.0) next = tu.zoom + 0.1;
+    else next = tu.zoom + 0.25;
+  } else {
+    if (tu.zoom <= 0.2) next = tu.zoom - 0.05;
+    else if (tu.zoom <= 1.0) next = tu.zoom - 0.1;
+    else next = tu.zoom - 0.25;
+  }
+  tuApplyZoom(next);
+}
+
+function tuLoadSprite(idx) {
+  if (idx < 0 || idx >= tu.workingCanvases.length) return;
+  tu.idx = idx;
+
+  const wc = tu.workingCanvases[idx];
+  const sp = state.transparentSprites[idx];
+
+  tuCanvas.width  = wc.width;
+  tuCanvas.height = wc.height;
+  tuCommitToDisplay();
+
+  tuFit();
+
+  const curNameEl = document.getElementById('tu-cur-name');
+  if (curNameEl) {
+    const rawName = sp.name || '';
+    curNameEl.textContent = rawName.length > 3 ? rawName.substring(0, 3) : (rawName || '--');
+    curNameEl.title = rawName;
+  }
+  document.getElementById('tu-counter').textContent = `${idx + 1} / ${tu.workingCanvases.length}`;
+  document.getElementById('tu-prev-btn').disabled = idx === 0;
+  document.getElementById('tu-next-btn').disabled = idx === tu.workingCanvases.length - 1;
+
+  document.querySelectorAll('.tu-thumb-item').forEach((el, i) => {
+    el.classList.toggle('active', i === idx);
+  });
+  const activeThumb = document.getElementById(`tu-th-${idx}`);
+  if (activeThumb) activeThumb.scrollIntoView({ block: 'nearest', inline: 'center' });
+
+  tuUpdateBadge();
+  tuUpdateDefringeButton();
+}
+
+function tuNavigate(dir) {
+  tuLoadSprite(tu.idx + dir);
+}
+
+function tuUpdateBadge() {
+  const badge = document.getElementById('tu-cur-badge');
+  const s = tu.statuses[tu.idx];
+  badge.className = `tu-status-badge ${s}`;
+  badge.textContent = s;
+}
+
+function tuUpdateSidebar() {
+  const total = tu.workingCanvases.length;
+  const clean   = tu.statuses.filter(s => s === 'clean').length;
+  const edited  = tu.statuses.filter(s => s === 'edited').length;
+  const skipped = tu.statuses.filter(s => s === 'skipped').length;
+  document.getElementById('tu-stat-total').textContent   = total;
+  document.getElementById('tu-stat-clean').textContent   = clean;
+  document.getElementById('tu-stat-edited').textContent  = edited;
+  document.getElementById('tu-stat-skipped').textContent = skipped;
+}
+
+function tuSelectTool(tool) {
+  tu.tool = tool;
+  document.getElementById('tu-btn-wand').classList.toggle('active', tool === 'wand');
+  document.getElementById('tu-btn-brush').classList.toggle('active', tool === 'brush');
+  document.getElementById('tu-wand-controls').style.display  = tool === 'wand'  ? 'block' : 'none';
+  document.getElementById('tu-brush-controls').style.display = tool === 'brush' ? 'block' : 'none';
+  tuCanvas.classList.toggle('brush-mode', tool === 'brush');
+  if (tool !== 'brush') tuBrushCursor.style.display = 'none';
+  const hintBrush = document.getElementById('tu-hint-brush');
+  if (hintBrush) hintBrush.style.display = tool === 'brush' ? 'flex' : 'none';
+}
+
+bindSlider('tu-tol-slider',    'tu-tol-val',    null);
+bindSlider('tu-expand-slider', 'tu-expand-val', null);
+bindSlider('tu-brush-slider',  'tu-brush-val',  null);
+
+// -- Touchup Canvas Interactions & Panning --
+const tuWrap = document.getElementById('tu-canvas-wrap');
+let isTuPanning = false;
+let tuPanStart = { x: 0, y: 0, sL: 0, sT: 0 };
+let spacePressed = false;
+
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !spacePressed) {
+    const p4 = document.getElementById('panel-4');
+    if (p4 && p4.style.display !== 'none') {
+      const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
+      if (activeTag !== 'input' && activeTag !== 'textarea') {
+        spacePressed = true;
+        if (tuWrap) tuWrap.style.cursor = 'grab';
+      }
+    }
+  }
+});
+
+window.addEventListener('keyup', e => {
+  if (e.code === 'Space') {
+    spacePressed = false;
+    if (tuWrap && !isTuPanning) tuWrap.style.cursor = '';
+  }
+});
+
+if (tuWrap) {
+  tuWrap.addEventListener('mousedown', e => {
+    // Middle-click (1) or Left-click (0) while holding Spacebar pans the view
+    if (e.button === 1 || (e.button === 0 && spacePressed)) {
+      e.preventDefault();
+      isTuPanning = true;
+      tuPanStart = { x: e.clientX, y: e.clientY, sL: tuWrap.scrollLeft, sT: tuWrap.scrollTop };
+      tuWrap.style.cursor = 'grabbing';
+    }
+  });
+
+  window.addEventListener('mousemove', e => {
+    if (isTuPanning && tuWrap) {
+      e.preventDefault();
+      tuWrap.scrollLeft = tuPanStart.sL - (e.clientX - tuPanStart.x);
+      tuWrap.scrollTop  = tuPanStart.sT - (e.clientY - tuPanStart.y);
+    }
+  });
+
+  window.addEventListener('mouseup', e => {
+    if (isTuPanning) {
+      isTuPanning = false;
+      if (tuWrap) tuWrap.style.cursor = spacePressed ? 'grab' : '';
+    }
+  });
+
+  // Wheel interaction:
+  // - Normal Wheel: Natural vertical scroll (moves up/down image)
+  // - Shift + Wheel OR Ctrl + Wheel OR Alt + Wheel: Zoom In / Out anchored at mouse pointer
+  tuWrap.addEventListener('wheel', e => {
+    const isZoom = e.ctrlKey || e.metaKey || e.altKey || e.shiftKey;
+    if (!isZoom) {
+      // Normal scroll: let wrapper scroll vertically/horizontally
+      return;
+    }
+
+    e.preventDefault();
+    if (tu.idx < 0 || !tu.workingCanvases[tu.idx]) return;
+
+    const rect = tuCanvas.getBoundingClientRect();
+    const mouseXRatio = rect.width > 0 ? Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)) : 0.5;
+    const mouseYRatio = rect.height > 0 ? Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height)) : 0.5;
+
+    let nextZoom;
+    if (e.deltaY < 0) {
+      if (tu.zoom < 0.2) nextZoom = tu.zoom + 0.02;
+      else if (tu.zoom < 0.5) nextZoom = tu.zoom + 0.05;
+      else if (tu.zoom < 1.0) nextZoom = tu.zoom + 0.1;
+      else nextZoom = tu.zoom + 0.25;
+    } else {
+      if (tu.zoom <= 0.2) nextZoom = tu.zoom - 0.02;
+      else if (tu.zoom <= 0.5) nextZoom = tu.zoom - 0.05;
+      else if (tu.zoom <= 1.0) nextZoom = tu.zoom - 0.1;
+      else nextZoom = tu.zoom - 0.25;
+    }
+
+    tuApplyZoom(nextZoom);
+
+    // Keep the pixel under the mouse cursor anchored
+    const newRect = tuCanvas.getBoundingClientRect();
+    tuWrap.scrollLeft += (newRect.width - rect.width) * mouseXRatio;
+    tuWrap.scrollTop  += (newRect.height - rect.height) * mouseYRatio;
+  }, { passive: false });
+}
+
+let tuBrushLast = null;
+let tuRafPending = false;
+
+tuCanvas.addEventListener('mousedown', e => {
+  if (e.button !== 0 || spacePressed) return;
+  const pos = tuCanvasPos(e);
+  if (tu.tool === 'wand') {
+    tuPushUndo();
+    tuWandErase(pos.x, pos.y);
+  } else if (tu.tool === 'brush') {
+    tuPushUndo();
+    tu.painting = true;
+    tuBrushLast = pos;
+    tuApplyBrushDot(pos.x, pos.y);
+    tuCommitToDisplayAsync();
+    tuMarkEdited(true); // skipThumbnail = true during live stroke to avoid freeze
+  }
+});
+
+tuCanvas.addEventListener('mousemove', e => {
+  const pos = tuCanvasPos(e);
+  if (tu.tool === 'brush') {
+    const brushPx = +document.getElementById('tu-brush-slider').value;
+    const dispR = brushPx * tu.zoom;
+    tuBrushCursor.style.display = 'block';
+    tuBrushCursor.style.left = e.clientX + 'px';
+    tuBrushCursor.style.top  = e.clientY + 'px';
+    tuBrushCursor.style.width  = dispR * 2 + 'px';
+    tuBrushCursor.style.height = dispR * 2 + 'px';
+
+    if (tu.painting && !spacePressed) {
+      if (tuBrushLast) {
+        tuApplyBrushSegment(tuBrushLast.x, tuBrushLast.y, pos.x, pos.y);
+      } else {
+        tuApplyBrushDot(pos.x, pos.y);
+      }
+      tuBrushLast = pos;
+      tuCommitToDisplayAsync();
+      tuMarkEdited(true); // skipThumbnail = true during live stroke!
+    }
+  }
+});
+
+tuCanvas.addEventListener('mouseup', () => { tuEndStroke(); });
+tuCanvas.addEventListener('mouseleave', () => {
+  tuEndStroke();
+  tuBrushCursor.style.display = 'none';
+});
+
+function tuCanvasPos(e) {
+  const rect = tuCanvas.getBoundingClientRect();
+  const wc = (tu.idx >= 0 && tu.workingCanvases[tu.idx]) ? tu.workingCanvases[tu.idx] : null;
+  if (!rect.width || !rect.height || !wc) {
+    return {
+      x: Math.floor((e.clientX - rect.left) / tu.zoom),
+      y: Math.floor((e.clientY - rect.top)  / tu.zoom),
+    };
+  }
+  return {
+    x: Math.min(wc.width - 1, Math.max(0, Math.floor(((e.clientX - rect.left) / rect.width) * wc.width))),
+    y: Math.min(wc.height - 1, Math.max(0, Math.floor(((e.clientY - rect.top) / rect.height) * wc.height))),
+  };
+}
+
+// -- Wand (flood-fill erase with expand & despill) --
+function tuWandErase(sx, sy) {
+  const wc = tu.workingCanvases[tu.idx];
+  const w = wc.width, h = wc.height;
+  const ctx = wc.getContext('2d', { willReadFrequently: true });
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const data = imgData.data;
+
+  if (sx < 0 || sy < 0 || sx >= w || sy >= h) return;
+
+  const pi = (sy * w + sx) * 4;
+  const tR = data[pi], tG = data[pi+1], tB = data[pi+2], tA = data[pi+3];
+  if (tA === 0) { log(4, 'Clicked transparent pixel -- nothing to erase.', 'warn'); return; }
+
+  const tol = +document.getElementById('tu-tol-slider').value;
+  const expand = document.getElementById('tu-expand-slider') ? +document.getElementById('tu-expand-slider').value : 1;
+  const despill = document.getElementById('tu-despill-toggle') ? document.getElementById('tu-despill-toggle').classList.contains('on') : true;
+  const contiguous = document.getElementById('tu-contiguous-toggle').classList.contains('on');
+
+  // Detect if target is green-dominant or blue-dominant
+  const isGreenTarget = (tG > tR + 20 && tG > tB + 20);
+  const isBlueTarget  = (tB > tR + 20 && tB > tG + 20);
+
+  function colorMatch(i) {
+    const R = data[i], G = data[i+1], B = data[i+2], A = data[i+3];
+    if (A === 0) return false;
+    const dist = Math.sqrt((R - tR) ** 2 + (G - tG) ** 2 + (B - tB) ** 2);
+    if (dist <= tol) return true;
+
+    // Chroma-aware anti-aliasing detection:
+    // If target is green, darker transition border pixels also retain green dominance
+    if (isGreenTarget && G > R + 12 && G > B + 12) {
+      if (dist <= tol * 1.6) return true;
+    }
+    if (isBlueTarget && B > R + 12 && B > G + 12) {
+      if (dist <= tol * 1.6) return true;
+    }
+    return false;
+  }
+
+  const eraseMask = new Uint8Array(w * h);
+
+  if (contiguous) {
+    const queue = [sx, sy];
+    let head = 0;
+    const visited = new Uint8Array(w * h);
+    visited[sy * w + sx] = 1;
+    eraseMask[sy * w + sx] = 1;
+
+    while (head < queue.length) {
+      const cx = queue[head++];
+      const cy = queue[head++];
+      for (const [dx, dy] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+        const nx = cx + dx, ny = cy + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const nIdx = ny * w + nx;
+        if (visited[nIdx]) continue;
+        visited[nIdx] = 1;
+        if (colorMatch(nIdx * 4)) {
+          eraseMask[nIdx] = 1;
+          queue.push(nx, ny);
+        }
+      }
+    }
+  } else {
+    for (let i = 0; i < w * h; i++) {
+      if (colorMatch(i * 4)) eraseMask[i] = 1;
+    }
+  }
+
+  // Edge expansion / grow: dilate eraseMask by 'expand' pixels into neighboring anti-aliased border
+  if (expand > 0) {
+    let currentMask = new Uint8Array(eraseMask);
+    for (let step = 0; step < expand; step++) {
+      const nextMask = new Uint8Array(currentMask);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const idx = y * w + x;
+          if (currentMask[idx] === 1 || data[idx * 4 + 3] === 0) continue;
+
+          let touchesErased = false;
+          for (const [dx, dy] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+            const nx = x + dx, ny = y + dy;
+            if (nx >= 0 && nx < w && ny >= 0 && ny < h && currentMask[ny * w + nx] === 1) {
+              touchesErased = true;
+              break;
+            }
+          }
+          if (touchesErased) {
+            if (step === 0) {
+              nextMask[idx] = 1;
+            } else {
+              const ci = idx * 4;
+              const R = data[ci], G = data[ci+1], B = data[ci+2], A = data[ci+3];
+              if (A < 220 || (isGreenTarget && G >= Math.min(R, B)) || (isBlueTarget && B >= Math.min(R, G))) {
+                nextMask[idx] = 1;
+              }
+            }
+          }
+        }
+      }
+      currentMask = nextMask;
+    }
+    for (let i = 0; i < w * h; i++) {
+      if (currentMask[i]) eraseMask[i] = 1;
+    }
+  }
+
+  // Erase matched and expanded pixels
+  let erasedCount = 0;
+  for (let i = 0; i < w * h; i++) {
+    if (eraseMask[i]) {
+      data[i * 4 + 3] = 0;
+      erasedCount++;
+    }
+  }
+
+  // Despill remaining boundary pixels that touch the erased area
+  let despilledCount = 0;
+  if (despill) {
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const idx = y * w + x;
+        if (eraseMask[idx] || data[idx * 4 + 3] === 0) continue;
+
+        let isBorder = false;
+        for (const [dx, dy] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]]) {
+          const nx = x + dx, ny = y + dy;
+          if (nx >= 0 && nx < w && ny >= 0 && ny < h && eraseMask[ny * w + nx] === 1) {
+            isBorder = true;
+            break;
+          }
+        }
+
+        if (isBorder) {
+          const ci = idx * 4;
+          const R = data[ci], G = data[ci+1], B = data[ci+2];
+          if (isGreenTarget) {
+            const maxRB = Math.max(R, B);
+            if (G > maxRB) {
+              data[ci+1] = Math.round((maxRB + (R + B) / 2) / 2);
+              despilledCount++;
+            }
+          } else if (isBlueTarget) {
+            const maxRG = Math.max(R, G);
+            if (B > maxRG) {
+              data[ci+2] = Math.round((maxRG + (R + G) / 2) / 2);
+              despilledCount++;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  ctx.putImageData(imgData, 0, 0);
+  tuCommitToDisplay();
+  tuMarkEdited();
+  log(4, `Wand erased ${erasedCount}px (tol=${tol}, expand=${expand}px, despilled=${despilledCount}px)`, 'ok');
+}
+
+// -- Dynamic Defringe / Clean Halo for Selected BG Color --
+function getBgColorDescriptor() {
+  if (!state.bgColor) {
+    return { name: 'Green', hex: '#00ff00', r: 0, g: 255, b: 0, isDefault: true };
+  }
+  const { r, g, b } = state.bgColor;
+  const hex = '#' + [r, g, b].map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
+
+  let name = 'Bg';
+  if (r > 225 && g > 225 && b > 225) name = 'White';
+  else if (r < 30 && g < 30 && b < 30) name = 'Black';
+  else if (Math.abs(r - g) < 20 && Math.abs(g - b) < 20 && Math.abs(r - b) < 20) name = 'Gray';
+  else if (g > r + 25 && g > b + 25) name = 'Green';
+  else if (b > r + 25 && b > g + 25) name = 'Blue';
+  else if (r > g + 25 && r > b + 25) name = 'Red';
+  else if (r > g + 20 && b > g + 20) name = 'Magenta';
+  else if (g > r + 20 && b > r + 20) name = 'Cyan';
+  else if (r > b + 20 && g > b + 20) name = 'Yellow';
+  else name = `RGB(${r},${g},${b})`;
+
+  return { name, hex, r, g, b, isDefault: false };
+}
+
+function tuUpdateDefringeButton() {
+  const desc = getBgColorDescriptor();
+  const labelText = `Clean ${desc.name} Halo`;
+  const titleText = `Automatically remove ${desc.name.toLowerCase()} fringe and despill border pixels on current sprite`;
+
+  const btnTop = document.getElementById('tu-btn-defringe');
+  const lblTop = document.getElementById('tu-btn-defringe-label');
+  if (btnTop) {
+    btnTop.title = titleText;
+    if (lblTop) {
+      lblTop.innerHTML = `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${desc.hex};border:1px solid rgba(255,255,255,0.4);vertical-align:middle;margin-right:4px;"></span>${labelText}`;
+    }
+  }
+
+  const btnSb = document.getElementById('sb-tu-btn-defringe');
+  const lblSb = document.getElementById('sb-tu-btn-defringe-label');
+  if (btnSb) {
+    btnSb.title = titleText;
+    if (lblSb) {
+      lblSb.innerHTML = `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${desc.hex};border:1px solid rgba(255,255,255,0.4);vertical-align:middle;margin-right:4px;"></span>${labelText}`;
+    }
+  }
+}
+
+function tuDefringeCurrent() {
+  if (tu.idx < 0 || !tu.workingCanvases[tu.idx]) {
+    log(4, 'No sprite active to clean.', 'warn');
+    return;
+  }
+  const wc = tu.workingCanvases[tu.idx];
+  const w = wc.width, h = wc.height;
+  const ctx = wc.getContext('2d', { willReadFrequently: true });
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const data = imgData.data;
+
+  tuPushUndo();
+
+  const isTransparent = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    if (data[i * 4 + 3] === 0) isTransparent[i] = 1;
+  }
+
+  const bgDesc = getBgColorDescriptor();
+  const bgR = bgDesc.r, bgG = bgDesc.g, bgB = bgDesc.b;
+  const tol = state.tolerance || 30;
+
+  const isGreenBg   = (bgG > bgR + 25 && bgG > bgB + 25);
+  const isBlueBg    = (bgB > bgR + 25 && bgB > bgG + 25);
+  const isRedBg     = (bgR > bgG + 25 && bgR > bgB + 25);
+  const isMagentaBg = (bgR > bgG + 20 && bgB > bgG + 20);
+  const isCyanBg    = (bgG > bgR + 20 && bgB > bgR + 20);
+  const isYellowBg  = (bgR > bgB + 20 && bgG > bgB + 20);
+  const isWhiteBg   = (bgR > 210 && bgG > 210 && bgB > 210);
+  const isBlackBg   = (bgR < 40 && bgG < 40 && bgB < 40);
+
+  // Pass 1: Remove fringe pixels that touch transparency and match or lean heavily towards selected BG color
+  let erasedCount = 0;
+  const toErase = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const idx = y * w + x;
+      if (isTransparent[idx]) continue;
+
+      let touchesAlpha = false;
+      for (const [dx, dy] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h || isTransparent[ny * w + nx]) {
+          touchesAlpha = true;
+          break;
+        }
+      }
+
+      if (touchesAlpha) {
+        const ci = idx * 4;
+        const R = data[ci], G = data[ci+1], B = data[ci+2], A = data[ci+3];
+        const dist = Math.sqrt((R - bgR) ** 2 + (G - bgG) ** 2 + (B - bgB) ** 2);
+
+        let matchFringe = false;
+        if (dist <= Math.max(tol, 35)) {
+          matchFringe = true;
+        } else if (dist <= tol * 1.6) {
+          if (isGreenBg && G > R + 14 && G > B + 14) matchFringe = true;
+          else if (isBlueBg && B > R + 14 && B > G + 14) matchFringe = true;
+          else if (isRedBg && R > G + 14 && R > B + 14) matchFringe = true;
+          else if (isMagentaBg && R > G + 14 && B > G + 14) matchFringe = true;
+          else if (isCyanBg && G > R + 14 && B > R + 14) matchFringe = true;
+          else if (isYellowBg && R > B + 14 && G > B + 14) matchFringe = true;
+          else if (isWhiteBg && (R + G + B) / 3 > 210) matchFringe = true;
+          else if (isBlackBg && (R + G + B) / 3 < 45) matchFringe = true;
+        } else if (A < 60 && dist <= tol * 2.0) {
+          matchFringe = true;
+        }
+
+        if (matchFringe) {
+          toErase[idx] = 1;
+          erasedCount++;
+        }
+      }
+    }
+  }
+
+  for (let i = 0; i < w * h; i++) {
+    if (toErase[i]) {
+      data[i * 4 + 3] = 0;
+      isTransparent[i] = 1;
+    }
+  }
+
+  // Pass 2: Despill the remaining border pixels (neutralize leftover bg tint on edge)
+  let despilledCount = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const idx = y * w + x;
+      if (isTransparent[idx]) continue;
+
+      let touchesAlpha = false;
+      for (const [dx, dy] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h || isTransparent[ny * w + nx]) {
+          touchesAlpha = true;
+          break;
+        }
+      }
+
+      if (touchesAlpha) {
+        const ci = idx * 4;
+        const R = data[ci], G = data[ci+1], B = data[ci+2];
+
+        if (isGreenBg) {
+          const maxRB = Math.max(R, B);
+          if (G > maxRB) {
+            data[ci+1] = Math.round((maxRB + (R + B) / 2) / 2);
+            despilledCount++;
+          }
+        } else if (isBlueBg) {
+          const maxRG = Math.max(R, G);
+          if (B > maxRG) {
+            data[ci+2] = Math.round((maxRG + (R + G) / 2) / 2);
+            despilledCount++;
+          }
+        } else if (isRedBg) {
+          const maxGB = Math.max(G, B);
+          if (R > maxGB) {
+            data[ci] = Math.round((maxGB + (G + B) / 2) / 2);
+            despilledCount++;
+          }
+        } else if (isMagentaBg) {
+          if (R > G && B > G) {
+            data[ci]   = Math.round((R + G) / 2);
+            data[ci+2] = Math.round((B + G) / 2);
+            despilledCount++;
+          }
+        } else if (isCyanBg) {
+          if (G > R && B > R) {
+            data[ci+1] = Math.round((G + R) / 2);
+            data[ci+2] = Math.round((B + R) / 2);
+            despilledCount++;
+          }
+        } else if (isYellowBg) {
+          if (R > B && G > B) {
+            data[ci]   = Math.round((R + B) / 2);
+            data[ci+1] = Math.round((G + B) / 2);
+            despilledCount++;
+          }
+        } else {
+          // General / neutral despill (White, Black, Gray, or arbitrary tint):
+          let innerR = 0, innerG = 0, innerB = 0, innerCount = 0;
+          for (const [dx, dy] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]]) {
+            const nx = x + dx, ny = y + dy;
+            if (nx >= 0 && nx < w && ny >= 0 && ny < h && !isTransparent[ny * w + nx]) {
+              let nIsBorder = false;
+              for (const [ddx, ddy] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+                const nnx = nx + ddx, nny = ny + ddy;
+                if (nnx < 0 || nnx >= w || nny < 0 || nny >= h || isTransparent[nny * w + nnx]) {
+                  nIsBorder = true;
+                  break;
+                }
+              }
+              if (!nIsBorder) {
+                const nci = (ny * w + nx) * 4;
+                innerR += data[nci];
+                innerG += data[nci+1];
+                innerB += data[nci+2];
+                innerCount++;
+              }
+            }
+          }
+          if (innerCount > 0) {
+            const avgR = innerR / innerCount;
+            const avgG = innerG / innerCount;
+            const avgB = innerB / innerCount;
+            const pDistToBg = Math.sqrt((R - bgR) ** 2 + (G - bgG) ** 2 + (B - bgB) ** 2);
+            const inDistToBg = Math.sqrt((avgR - bgR) ** 2 + (avgG - bgG) ** 2 + (avgB - bgB) ** 2);
+            if (pDistToBg < inDistToBg) {
+              data[ci]   = Math.round(data[ci] * 0.35 + avgR * 0.65);
+              data[ci+1] = Math.round(data[ci+1] * 0.35 + avgG * 0.65);
+              data[ci+2] = Math.round(data[ci+2] * 0.35 + avgB * 0.65);
+              despilledCount++;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  ctx.putImageData(imgData, 0, 0);
+  tuCommitToDisplay();
+  tuMarkEdited();
+  log(4, `Cleaned ${bgDesc.name} Halo: erased ${erasedCount} fringe px, despilled ${despilledCount} border px.`, 'ok');
+}
+
+// -- Brush Engine (optimized with line interpolation, rAF commit, & deferred thumbnail serialization) --
+function tuApplyBrushDot(cx, cy) {
+  if (tu.idx < 0 || !tu.workingCanvases[tu.idx]) return;
+  const wc = tu.workingCanvases[tu.idx];
+  const brushR = +document.getElementById('tu-brush-slider').value;
+  const ctx = wc.getContext('2d', { willReadFrequently: true });
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.beginPath();
+  ctx.arc(cx, cy, brushR, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0,0,0,1)';
+  ctx.fill();
+  ctx.restore();
+}
+
+function tuApplyBrushSegment(x1, y1, x2, y2) {
+  if (tu.idx < 0 || !tu.workingCanvases[tu.idx]) return;
+  const wc = tu.workingCanvases[tu.idx];
+  const brushR = +document.getElementById('tu-brush-slider').value;
+  const ctx = wc.getContext('2d', { willReadFrequently: true });
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = brushR * 2;
+  ctx.strokeStyle = 'rgba(0,0,0,1)';
+  ctx.stroke();
+  ctx.restore();
+}
+
+function tuCommitToDisplay() {
+  if (tu.idx < 0 || !tu.workingCanvases[tu.idx]) return;
+  const wc = tu.workingCanvases[tu.idx];
+  const canvas = document.getElementById('tu-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(wc, 0, 0);
+}
+
+function tuCommitToDisplayAsync() {
+  if (tuRafPending) return;
+  tuRafPending = true;
+  requestAnimationFrame(() => {
+    tuRafPending = false;
+    tuCommitToDisplay();
+  });
+}
+
+function tuMarkEdited(skipThumbnail = false) {
+  if (tu.statuses[tu.idx] !== 'edited') {
+    tu.statuses[tu.idx] = 'edited';
+    tuUpdateBadge();
+    tuUpdateSidebar();
+  }
+  const item = document.getElementById(`tu-th-${tu.idx}`);
+  if (item) {
+    item.classList.add('tu-edited');
+    // Crucial: Only serialize base64 thumbnail PNG when explicitly requested (e.g. stroke end or wand click), NEVER per mousemove!
+    if (!skipThumbnail && tu.workingCanvases[tu.idx]) {
+      const img = item.querySelector('img');
+      if (img) img.src = tu.workingCanvases[tu.idx].toDataURL();
+    }
+  }
+}
+
+function tuEndStroke() {
+  if (!tu.painting) return;
+  tu.painting = false;
+  tuBrushLast = null;
+  tuCommitToDisplay();
+  const item = document.getElementById(`tu-th-${tu.idx}`);
+  if (item && tu.workingCanvases[tu.idx]) {
+    const img = item.querySelector('img');
+    if (img) img.src = tu.workingCanvases[tu.idx].toDataURL();
+  }
+}
+
+// -- Undo & Actions --
+function tuPushUndo() {
+  const wc = tu.workingCanvases[tu.idx];
+  const snapshot = wc.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, wc.width, wc.height);
+  tu.undoStacks[tu.idx].push(snapshot);
+  if (tu.undoStacks[tu.idx].length > 20) tu.undoStacks[tu.idx].shift();
+}
+
+function tuUndo() {
+  const stack = tu.undoStacks[tu.idx];
+  if (!stack.length) { log(4, 'Nothing to undo.', 'warn'); return; }
+  const snapshot = stack.pop();
+  const wc = tu.workingCanvases[tu.idx];
+  wc.getContext('2d', { willReadFrequently: true }).putImageData(snapshot, 0, 0);
+  tuCommitToDisplay();
+  if (!stack.length && tu.statuses[tu.idx] === 'edited') {
+    tu.statuses[tu.idx] = 'clean';
+    tuUpdateBadge();
+    tuUpdateSidebar();
+    const item = document.getElementById(`tu-th-${tu.idx}`);
+    if (item) { item.classList.remove('tu-edited'); item.querySelector('img').src = wc.toDataURL(); }
+  }
+  log(4, 'Undo applied.', 'info');
+}
+
+// Keyboard shortcuts in Touch-up tool:
+// - Undo: Ctrl+Z / Cmd+Z
+// - Navigate Assets: ArrowLeft or A / a (Previous), ArrowRight or D / d (Next)
+window.addEventListener('keydown', e => {
+  const p4 = document.getElementById('panel-4');
+  if (!p4 || p4.style.display === 'none' || tu.idx < 0) return;
+
+  const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
+  if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select') return;
+
+  // Undo: Ctrl+Z / Cmd+Z
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+    e.preventDefault();
+    tuUndo();
+    return;
+  }
+
+  // Brush resize shortcuts: [ and ]
+  if (tu.tool === 'brush' && (e.key === '[' || e.key === ']')) {
+    e.preventDefault();
+    const s = document.getElementById('tu-brush-slider');
+    const v = document.getElementById('tu-brush-val');
+    if (s && v) {
+      let cur = +s.value;
+      cur = e.key === '[' ? Math.max(1, cur - 2) : Math.min(50, cur + 2);
+      s.value = cur;
+      v.textContent = cur;
+      if (tuBrushCursor) {
+        const dispR = cur * tu.zoom;
+        tuBrushCursor.style.width  = dispR * 2 + 'px';
+        tuBrushCursor.style.height = dispR * 2 + 'px';
+      }
+    }
+    return;
+  }
+
+  // Navigate Assets: ArrowLeft / A (Prev), ArrowRight / D (Next)
+  if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+      e.preventDefault();
+      if (tu.idx > 0) tuNavigate(-1);
+    } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+      e.preventDefault();
+      if (tu.idx < tu.workingCanvases.length - 1) tuNavigate(1);
+    }
+  }
+});
+
+function tuResetCurrent() {
+  const orig = state.transparentSprites[tu.idx].canvas;
+  const wc = tu.workingCanvases[tu.idx];
+  const wctx = wc.getContext('2d', { willReadFrequently: true });
+  wctx.clearRect(0, 0, wc.width, wc.height);
+  wctx.drawImage(orig, 0, 0);
+  tu.undoStacks[tu.idx] = [];
+  tu.statuses[tu.idx] = 'clean';
+  tuCommitToDisplay();
+  tuUpdateBadge();
+  tuUpdateSidebar();
+  const item = document.getElementById(`tu-th-${tu.idx}`);
+  if (item) { item.classList.remove('tu-edited'); item.querySelector('img').src = wc.toDataURL(); }
+  log(4, 'Sprite reset to original.', 'info');
+}
+
+function tuSkipCurrent() {
+  tu.statuses[tu.idx] = 'skipped';
+  tuUpdateBadge();
+  tuUpdateSidebar();
+  const item = document.getElementById(`tu-th-${tu.idx}`);
+  if (item) item.classList.add('tu-skipped');
+  log(4, `Sprite ${tu.idx+1} marked as skip (will use original).`, 'info');
+  if (tu.idx < tu.workingCanvases.length - 1) tuNavigate(1);
+}
+
+function tuSkipAll() {
+  log(4, 'Touch-up skipped for all sprites.', 'warn');
+  goStage(5);
+}
+
+function tuConfirmAll() {
+  tu.workingCanvases.forEach((wc, i) => {
+    if (tu.statuses[i] === 'skipped') return;
+    const orig = state.transparentSprites[i].canvas;
+    orig.width = wc.width; orig.height = wc.height;
+    orig.getContext('2d').clearRect(0, 0, wc.width, wc.height);
+    orig.getContext('2d').drawImage(wc, 0, 0);
+  });
+  const editedCount  = tu.statuses.filter(s => s === 'edited').length;
+  const skippedCount = tu.statuses.filter(s => s === 'skipped').length;
+  log(4, `Touch-up committed -- ${editedCount} edited, ${skippedCount} skipped (original kept).`, 'ok');
+  goStage(5);
+}
+
+// ==============================================================
+// STAGE 5: TRIM & CENTER
+// ==============================================================
+function toggleNoUpscale() {
+  const t = document.getElementById('noupscale-toggle');
+  t.classList.toggle('on');
+  state.noUpscale = t.classList.contains('on');
+}
+
+const STANDARD_SIZES = [16, 32, 48, 64, 96, 128, 192, 256, 384, 512];
+
+function snapToStandardSize(dim, cap) {
+  for (const b of STANDARD_SIZES) {
+    if (b >= dim && b <= cap) return b;
+  }
+  return cap;
+}
+
+function trimAndCenter() {
+  if (!state.transparentSprites.length) { log(5, 'No transparent sprites!', 'err'); return; }
+
+  const canvasSz  = +document.getElementById('canvas-sz-slider').value;
+  const margin    = +document.getElementById('margin-slider').value;
+  const noUpscale = state.noUpscale;
+
+  document.getElementById('tb-canvas-sz').textContent = noUpscale ? `<=${canvasSz}x${canvasSz} (nearest)` : `${canvasSz}x${canvasSz}`;
+
+  state.finalSprites = [];
+
+  state.transparentSprites.forEach(sp => {
+    const { width: w, height: h } = sp.canvas;
+    const ctx = sp.canvas.getContext('2d', { willReadFrequently: true });
+    const idata = ctx.getImageData(0, 0, w, h);
+    const d = idata.data;
+
+    let minX = w, maxX = 0, minY = h, maxY = 0;
+    let hasPixels = false;
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const a = d[(y * w + x) * 4 + 3];
+        if (a > 10) {
+          hasPixels = true;
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+
+    if (!hasPixels) { log(5, `Skipping ${sp.name} (empty)`, 'warn'); return; }
+
+    const cw = maxX - minX + 1;
+    const ch = maxY - minY + 1;
+
+    let targetSz, nw, nh;
+    if (noUpscale) {
+      targetSz = snapToStandardSize(Math.max(cw, ch) + 2 * margin, canvasSz);
+      const maxSz = targetSz - 2 * margin;
+      const scale = Math.min(maxSz / cw, maxSz / ch, 1);
+      nw = Math.round(cw * scale); nh = Math.round(ch * scale);
+    } else {
+      targetSz = canvasSz;
+      const maxSz = canvasSz - 2 * margin;
+      const scale = Math.min(maxSz / cw, maxSz / ch, 1);
+      nw = Math.round(cw * scale); nh = Math.round(ch * scale);
+    }
+
+    const out = document.createElement('canvas');
+    out.width = targetSz; out.height = targetSz;
+    const outCtx = out.getContext('2d');
+    outCtx.imageSmoothingEnabled = false;
+    outCtx.clearRect(0, 0, targetSz, targetSz);
+
+    const xOff = Math.floor((targetSz - nw) / 2);
+    const yOff = Math.floor((targetSz - nh) / 2);
+
+    outCtx.drawImage(sp.canvas, minX, minY, cw, ch, xOff, yOff, nw, nh);
+
+    state.finalSprites.push({
+      canvas: out,
+      name: sp.name
+    });
+  });
+
+  renderFinalGrid();
+  document.getElementById('tb-trim-cnt').textContent = state.finalSprites.length;
+  document.getElementById('next-trim-btn').style.display = 'block';
+  log(5, noUpscale
+    ? `Trimmed & centered ${state.finalSprites.length} sprites, each snapped to nearest size (cap ${canvasSz}px)`
+    : `Trimmed & centered ${state.finalSprites.length} sprites to ${canvasSz}x${canvasSz}`, 'ok');
+}
+
+function renderFinalGrid() {
+  const grid = document.getElementById('final-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  if (!state.finalSprites.length) {
+    grid.innerHTML = `
+      <div class="gac-empty-placeholder">
+        <div class="ep-title">No Sprites Trimmed Yet</div>
+        <div class="ep-sub">Adjust canvas size and margins on the left, then click "Trim &amp; Center".</div>
+        <button class="gac-btn primary" onclick="trimAndCenter()">Trim &amp; Center</button>
+      </div>
+    `;
+    return;
+  }
+
+  state.finalSprites.forEach((sp, i) => {
+    const card = document.createElement('div');
+    card.className = 'gac-sprite-card';
+    card.innerHTML = `
+      <div class="gac-sprite-thumb"><img src="${sp.canvas.toDataURL()}"></div>
+      <div class="gac-sprite-name">${sp.name}</div>
+      <div class="gac-sprite-meta">${sp.canvas.width}x${sp.canvas.height}</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ==============================================================
+// STAGE 6: EXPORT
+// ==============================================================
+function setupExportGrid() {
+  const grid = document.getElementById('export-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  if (!state.finalSprites.length) {
+    grid.innerHTML = `
+      <div class="gac-empty-placeholder">
+        <div class="ep-title">No Assets Ready For Export</div>
+        <div class="ep-sub">Complete the Trim &amp; Center stage to prepare sprite assets for download.</div>
+        <button class="gac-btn primary" onclick="goStage(5)">Go to Trim &amp; Center</button>
+      </div>
+    `;
+    return;
+  }
+
+  state.finalSprites.forEach((sp, i) => {
+    const card = document.createElement('div');
+    card.className = 'gac-sprite-card';
+    card.innerHTML = `
+      <div class="gac-sprite-thumb"><img src="${sp.canvas.toDataURL()}"></div>
+      <div class="gac-sprite-name">${sp.name}</div>
+      <div class="gac-sprite-meta">${sp.canvas.width}x${sp.canvas.height}</div>
+      <button class="gac-btn" style="padding:4px 8px;font-size:9px;width:100%" onclick="downloadSingle(${i})">Download</button>
+    `;
+    grid.appendChild(card);
+  });
+  document.getElementById('tb-exp-cnt').textContent = state.finalSprites.length;
+  log(6, `${state.finalSprites.length} sprites ready to export`, 'info');
+}
+
+function downloadZip() {
+  if (!state.finalSprites.length) { log(6, 'No final sprites to export!', 'err'); return; }
+  if (typeof JSZip === 'undefined') { log(6, 'JSZip library not loaded!', 'err'); return; }
+
+  log(6, 'Building ZIP...', 'info');
+  const zip = new JSZip();
+  const rawFolderName = (document.getElementById('zip-name').value || '').trim();
+  const folderName = rawFolderName.replace(/\.zip$/i, '').trim() || 'sprites';
+  const rawBase = (document.getElementById('base-name').value || '').trim();
+  const baseName = rawBase || folderName || 'sprite';
+  const folderModeEl = document.getElementById('zip-folder-mode');
+  const folderMode = folderModeEl ? folderModeEl.value : 'flat';
+
+  // Do not nest sprite folder. Keep assets in single folder which user names.
+  // 'flat': assets placed at root of ZIP; when extracted, creates a single folder named by the user without any nested sprite folder.
+  // 'named': assets placed directly inside folderName/ in ZIP, keeping everything in a single user-named folder.
+  const target = (folderMode === 'named') ? zip.folder(folderName) : zip;
+
+  let done = 0;
+  state.finalSprites.forEach((sp, i) => {
+    sp.canvas.toBlob(blob => {
+      const fname = `${baseName}_${String(i+1).padStart(3,'0')}.png`;
+      target.file(fname, blob);
+      done++;
+      if (done === state.finalSprites.length) {
+        zip.generateAsync({ type: 'blob' }).then(content => {
+          const zipName = `${folderName}.zip`;
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(content);
+          a.download = zipName;
+          a.click();
+          log(6, `Exported ${state.finalSprites.length} sprites in single folder "${folderName}" as ZIP`, 'ok');
+        });
+      }
+    }, 'image/png');
+  });
+}
+
+function downloadSingle(idx) {
+  const sp = state.finalSprites[idx];
+  const a = document.createElement('a');
+  a.href = sp.canvas.toDataURL('image/png');
+  a.download = `${sp.name}.png`;
+  a.click();
+}
+
+function downloadAllPngs() {
+  if (!state.finalSprites.length) { log(6, 'No final sprites!', 'err'); return; }
+  const rawFolder = (document.getElementById('zip-name').value || '').trim().replace(/\.zip$/i, '').trim();
+  const baseName = (document.getElementById('base-name').value || '').trim() || rawFolder || 'sprite';
+  state.finalSprites.forEach((sp, i) => {
+    setTimeout(() => {
+      const a = document.createElement('a');
+      a.href = sp.canvas.toDataURL('image/png');
+      a.download = `${baseName}_${String(i+1).padStart(3,'0')}.png`;
+      a.click();
+    }, i * 150);
+  });
+  log(6, `Triggered download for ${state.finalSprites.length} PNGs`, 'ok');
+}
+
+// ==============================================================
+// NAVIGATION & STAGE MANAGEMENT
+// ==============================================================
+function goStage(idx) {
+  document.querySelectorAll('.gac-stage-btn').forEach((b, i) => {
+    b.classList.toggle('active', i === idx);
+    if (i < idx) b.classList.add('done');
+    else b.classList.remove('done');
+  });
+
+  document.querySelectorAll('.gac-pipe-step').forEach((s, i) => {
+    s.classList.toggle('active', i === idx);
+    if (i < idx) s.classList.add('done');
+    else s.classList.remove('done');
+  });
+
+  for (let i = 0; i < 7; i++) {
+    const sb = document.getElementById(`sb-${i}`);
+    const p  = document.getElementById(`panel-${i}`);
+    if (sb) sb.style.display = i === idx ? 'flex' : 'none';
+    if (p)  p.style.display  = i === idx ? 'flex' : 'none';
+  }
+
+  if (idx === 0) {
+    setTimeout(() => vpFit('main'), 30);
+  } else if (idx === 1) {
+    setupEyedropCanvas();
+  } else if (idx === 2) {
+    setupBboxCanvas();
+  } else if (idx === 3) {
+    if (state.sprites.length > 0 && state.transparentSprites.length === 0) {
+      removeBgFromSprites();
+    } else {
+      renderRmbgGrid();
+    }
+  } else if (idx === 4) {
+    if (state.transparentSprites.length > 0) {
+      if (tu.workingCanvases.length !== state.transparentSprites.length) {
+        initTouchup();
+      } else {
+        tuLoadSprite(tu.idx >= 0 && tu.idx < tu.workingCanvases.length ? tu.idx : 0);
+      }
+    } else {
+      initTouchup();
+    }
+  } else if (idx === 5) {
+    if (state.transparentSprites.length > 0 && state.finalSprites.length === 0) {
+      trimAndCenter();
+    } else {
+      renderFinalGrid();
+    }
+  } else if (idx === 6) {
+    setupExportGrid();
+  }
+}
+
+function toggleShortcutsModal() {
+  const modal = document.getElementById('shortcuts-modal');
+  if (modal) modal.classList.toggle('open');
+}
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    const modal = document.getElementById('shortcuts-modal');
+    if (modal && modal.classList.contains('open')) {
+      modal.classList.remove('open');
+    }
+  }
+});
+
+document.querySelectorAll('.gac-stage-btn').forEach((b, i) => {
+  b.addEventListener('click', () => {
+    if (i > 0 && !state.images.length) {
+      log(0, 'Please load an image first.', 'warn');
+      return;
+    }
+    goStage(i);
+  });
+});
+
+for (let i = 1; i < 7; i++) {
+  const sb = document.getElementById(`sb-${i}`);
+  const p  = document.getElementById(`panel-${i}`);
+  if (sb) sb.style.display = 'none';
+  if (p)  p.style.display  = 'none';
+}
+//]]>
+</script>
+</body>
+</html>
